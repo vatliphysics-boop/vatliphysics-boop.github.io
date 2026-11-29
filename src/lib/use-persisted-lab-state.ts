@@ -40,12 +40,12 @@ export function writeLabStorage<T>(key: string, value: T): void {
 export function usePersistedLabState<T>(
   key: string,
   initial: T,
-  parse: (raw: unknown, fallback: T) => T
+  parse: (raw: unknown, fallback: T) => T,
 ): readonly [T, (updater: T | ((prev: T) => T)) => void, () => void] {
   const raw = useSyncExternalStore(
     subscribeLabStorage,
     useCallback(() => readLabStorageRaw(key), [key]),
-    EMPTY_SNAPSHOT
+    EMPTY_SNAPSHOT,
   );
 
   const state = useMemo<T>(() => {
@@ -74,7 +74,7 @@ export function usePersistedLabState<T>(
           : updater;
       writeLabStorage(key, next);
     },
-    [key, initial, parse]
+    [key, initial, parse],
   );
 
   const resetState = useCallback(() => {
@@ -90,7 +90,7 @@ export function usePersistedLabState<T>(
  */
 export function useSyncLabProgress(
   done: boolean,
-  onProgress?: (done: boolean) => void
+  onProgress?: (done: boolean) => void,
 ): void {
   const hadCompleteRef = useRef(done);
   useEffect(() => {

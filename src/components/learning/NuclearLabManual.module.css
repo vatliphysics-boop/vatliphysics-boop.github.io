@@ -581,12 +581,16 @@
   font-size: 14px;
 }
 
-/* Bố cục 2 cột trên máy tính: Cột hẹp Mục lục hoạt động + Cột rộng Bàn thí nghiệm */
+/* Bố cục 2 cột trên máy tính: Cột hẹp Mục lục hoạt động + Cột rộng Bàn thí nghiệm (>75% viewport) */
 .workbenchLayout {
   display: grid;
-  grid-template-columns: 272px minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 18px;
   align-items: start;
+}
+
+.workbenchLayoutExpanded {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .tocSidebar {

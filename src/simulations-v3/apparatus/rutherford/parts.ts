@@ -1,13 +1,12 @@
 /**
- * Rutherford apparatus component registry
- * Based on Geiger–Marsden (1909–1913) experimental setup & SGK Vật lí 12 KNTT Hình 21.2 (tr. 91–92)
- *
- * References:
- * - Geiger, H., & Marsden, E. (1909). On a Diffuse Reflection of the α-Particles.
- *   Proceedings of the Royal Society A, 82(557), 495–500.
- * - Rutherford, E. (1911). The Scattering of α and β Particles by Matter and the
- *   Structure of the Atom. Philosophical Magazine, 21(125), 669–688.
- * - SGK Vật lí 12 Kết nối tri thức với cuộc sống, Bài 21, Hình 21.2 (kí hiệu R, P, D, S, M, G).
+ * Rutherford apparatus component registry & persisted state helpers
+ * Aligned with SGK Vật lí 12 Kết nối tri thức với cuộc sống — Bài 21, Hình 21.2 (tr. 91–92):
+ *   R — Nguồn phát hạt alpha (α, hạt nhân He)
+ *   D — Lá vàng rất mỏng (~4·10⁻⁷ m)
+ *   S — Kính / màn phủ chất huỳnh quang (ZnS)
+ *   M — Kính hiển vi quan sát các đốm sáng từ vị trí (1) đến vị trí (2)
+ *   G — Hộp chân không
+ *   P — Chân đế đỡ hộp chân không
  */
 
 import type { ApparatusComponent, CameraMode } from "../../core/types";
@@ -17,21 +16,21 @@ import type { InquiryRun, RunSlot, RutherfordPrediction } from "./inquiry";
 
 /** All apparatus components in the Rutherford scattering experiment */
 export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
-  // Source components
+  // Source components (R)
   {
     id: "alpha-source",
-    nameVi: "Nguồn phát hạt alpha (R)",
+    nameVi: "Nguồn phát hạt α (R)",
     nameEn: "Alpha particle source (R)",
-    role: "Kí hiệu R (Hình 21.2 SGK): Bộ phận phát chùm hạt α (hạt nhân helium He-4 mang điện +2e) có năng lượng xác định",
-    roleEn: "Emits alpha particles (helium-4 nuclei) with defined energy",
+    role: "Kí hiệu R (Hình 21.2 SGK tr. 91): Phát chùm hạt alpha mang điện tích dương (+2e, chính là hạt nhân nguyên tử He) bắn thẳng vào lá vàng D.",
+    roleEn: "Emits positively charged alpha particles (helium-4 nuclei) directed at gold foil D",
     category: "source",
   },
   {
     id: "source-housing",
-    nameVi: "Hộp chì chứa nguồn phóng xạ (quanh R)",
-    nameEn: "Lead source housing",
-    role: "Hộp chì bao quanh nguồn R (Hình 21.2 SGK): che chắn bức xạ mọi phía, chỉ để chùm hạt α thoát ra hướng thẳng tới lá vàng D",
-    roleEn: "Contains and shields radioactive source, allows particles through aperture",
+    nameVi: "Hộp chì che chắn nguồn (R)",
+    nameEn: "Lead source housing (R)",
+    role: "Khối chì bao quanh nguồn R (Hình 21.2 SGK): Hấp thụ hạt α bay lệch hướng, chỉ cho chùm hạt α hẹp phóng thẳng tới lá vàng D.",
+    roleEn: "Contains and shields radioactive source R, allowing a narrow beam toward foil D",
     category: "source",
   },
 
@@ -40,78 +39,78 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     id: "collimator",
     nameVi: "Khe chuẩn trực chùm hạt α",
     nameEn: "Collimator slit",
-    role: "Tấm chắn chì có khe hẹp định hướng chùm hạt α mảnh chiếu thẳng tới lá vàng D (chi tiết kĩ thuật của bộ thí nghiệm; lưu ý kí hiệu P trên Hình 21.2a SGK chỉ chân đế đỡ hộp G)",
-    roleEn: "Creates parallel beam of particles directed at target",
+    role: "Khe hẹp định hướng chùm hạt α mảnh, song song trước khi tới lá vàng D ở tâm hộp chân không G.",
+    roleEn: "Creates a narrow parallel alpha beam directed at target foil D",
     category: "collimator",
   },
 
-  // Target
+  // Target (D)
   {
     id: "gold-foil",
-    nameVi: "Lá vàng mỏng (D)",
-    nameEn: "Gold foil (D)",
-    role: "Kí hiệu D (Hình 21.2 SGK): Bia tán xạ — lá vàng rất mỏng (~4·10⁻⁷ m ≈ 400 nm), nơi hạt α tương tác với hạt nhân vàng",
-    roleEn: "Scattering target — very thin gold leaf (~400 nm), alpha particles interact with gold nuclei",
+    nameVi: "Lá vàng rất mỏng (D)",
+    nameEn: "Thin gold foil (D)",
+    role: "Kí hiệu D (Hình 21.2 SGK tr. 91): Lá vàng rất mỏng (độ dày chỉ khoảng 4·10⁻⁷ m) đặt tại tâm hộp chân không G để khảo sát hạt α đi xuyên qua và tán xạ.",
+    roleEn: "Scattering target — ultra-thin gold leaf (~4×10⁻⁷ m) at center of chamber G",
     category: "target",
   },
   {
     id: "foil-holder",
     nameVi: "Giá đỡ lá vàng (D)",
-    nameEn: "Foil holder",
-    role: "Giữ lá vàng mỏng D cố định thẳng đứng tại đúng tâm thiết bị",
-    roleEn: "Holds gold foil in fixed position at apparatus center",
+    nameEn: "Gold foil holder",
+    role: "Khung và trụ đỡ giữ lá vàng mỏng D cố định thẳng đứng tại chính tâm vòng màn S.",
+    roleEn: "Holds gold foil D fixed vertically at the center of the apparatus",
     category: "target",
   },
 
-  // Detection
+  // Detection (S & M)
   {
     id: "scintillation-screen",
-    nameVi: "Màn phát quang ZnS (S)",
-    nameEn: "ZnS scintillation screen (S)",
-    role: "Kí hiệu S (Hình 21.2 SGK): Kính/màn phủ chất huỳnh quang (ZnS) — mỗi khi một hạt α đập vào sẽ xuất hiện một đốm sáng nhỏ rồi tắt",
-    roleEn: "Screen coated with zinc sulfide — emits light flashes when alpha particles strike",
+    nameVi: "Màn huỳnh quang (S)",
+    nameEn: "Fluorescent ZnS screen (S)",
+    role: "Kí hiệu S (Hình 21.2 SGK tr. 91): Màn/kính có phủ chất huỳnh quang (ZnS) — mỗi khi một hạt α đập vào sẽ phát ra một đốm sáng lóe nhỏ để kính hiển vi M ghi nhận.",
+    roleEn: "Screen coated with fluorescent zinc sulfide — emits a tiny light flash upon each alpha impact",
     category: "detector",
   },
   {
     id: "rotating-microscope",
-    nameVi: "Kính hiển vi quan sát (M)",
+    nameVi: "Kính hiển vi (M)",
     nameEn: "Rotating microscope (M)",
-    role: "Kí hiệu M (Hình 21.2 SGK): Người quan sát đặt mắt nhìn qua kính M xoay quanh trục lá vàng D (từ vị trí (1) đối diện nguồn sang vị trí (2) lệch > 90°) để đếm đốm sáng trên vùng màn S tương ứng",
-    roleEn: "Microscope that rotates around screen to observe light flashes at different angles",
+    role: "Kí hiệu M (Hình 21.2 SGK tr. 91): Kính hiển vi xoay quanh lá vàng D từ vị trí (1) (đối diện nguồn R, 0°) đến vị trí (2) (lệch > 90°) để quan sát và đếm các đốm sáng trên màn S.",
+    roleEn: "Microscope rotating from position (1) to position (2) to observe flashes on screen S",
     category: "measurement",
   },
   {
     id: "angular-scale",
-    nameVi: "Thang đo góc tán xạ",
-    nameEn: "Angular scale",
-    role: "Vòng chia độ quanh tâm lá vàng D giúp đọc vị trí góc của kính hiển vi quan sát M (từ 0° đến 180°)",
-    roleEn: "Measures angular position of microscope (scattering angle)",
+    nameVi: "Vòng chia độ góc lệch",
+    nameEn: "Angular protractor scale",
+    role: "Thước chia độ từ 0° đến 180° quanh trục lá vàng D giúp xác định góc quan sát của kính hiển vi M (vị trí (1) tại 0° và vị trí (2) tại góc > 90°).",
+    roleEn: "Protractor ring measuring angular position of microscope M from 0° to 180°",
     category: "measurement",
   },
 
-  // Structure
+  // Structure (G & P)
   {
     id: "vacuum-chamber",
     nameVi: "Hộp chân không (G)",
     nameEn: "Vacuum chamber (G)",
-    role: "Kí hiệu G (Hình 21.2 SGK): Hộp hút chân không đặt trên chân đế P, bao kín hệ R–D–S để hạt α không bị va chạm với các phân tử không khí",
-    roleEn: "Low-pressure chamber — reduces unwanted scattering with air molecules",
+    role: "Kí hiệu G (Hình 21.2 SGK tr. 91): Hộp kín đã rút chân không bao bọc nguồn R, lá vàng D và màn S để hạt α không va chạm với phân tử không khí.",
+    roleEn: "Evacuated cylindrical chamber preventing alpha particles from colliding with air",
     category: "structure",
   },
   {
     id: "chamber-window",
-    nameVi: "Thành kính hộp chân không (G)",
-    nameEn: "Observation window",
-    role: "Thành trong suốt của hộp chân không G giúp quan sát bố trí các bộ phận R, D, S bên trong buồng",
-    roleEn: "Transparent window for observing inside chamber",
+    nameVi: "Thành quan sát hộp chân không (G)",
+    nameEn: "Chamber transparent wall (G)",
+    role: "Thành trong suốt (mở cắt lớp ở Hình 21.2a) giúp học sinh nhìn rõ cấu tạo R–D–S–M bên trong hộp chân không G.",
+    roleEn: "Transparent / cutaway wall revealing R, D, S, M inside chamber G",
     category: "structure",
   },
   {
     id: "base-platform",
-    nameVi: "Chân đế & ống nối hút chân không (P)",
-    nameEn: "Base stand & vacuum port (P)",
-    role: "Kí hiệu P (Hình 21.2a SGK): Trụ chân đế kèm ống nối bơm hút chân không ở đáy buồng G, giữ thiết bị và cơ cấu xoay kính hiển vi M ổn định",
-    roleEn: "Fixed stand and bottom vacuum pump port holding the vacuum chamber and microscope assembly",
+    nameVi: "Chân đế hộp chân không (P)",
+    nameEn: "Pedestal stand & vacuum port (P)",
+    role: "Kí hiệu P (Hình 21.2a SGK tr. 91): Chân đế vững chắc kèm ống dẫn hút chân không đỡ toàn bộ hộp G và trục xoay của kính hiển vi M.",
+    roleEn: "Pedestal stand and vacuum port supporting chamber G and rotating microscope M",
     category: "structure",
   },
 ] as const;
@@ -132,13 +131,14 @@ export function getRutherfordByCategory(
 }
 
 /**
- * Bộ phận cốt lõi đối chiếu trực tiếp với Hình 21.2 SGK Vật lí 12 KNTT (tr. 91)
- * Dùng cho thanh nút nhận diện đồng bộ 2 chiều với cảnh 3D (kể cả cảm ứng 390px).
+ * 4 bộ phận cốt lõi R–D–S–M (kèm G, P bổ trợ) đối chiếu trực tiếp Hình 21.2 SGK Vật lí 12 KNTT (tr. 91)
  */
 export interface CoreSgk212PartSpec {
   readonly partId: string;
-  readonly sgkSymbol: "R" | "D" | "S" | "M" | "G";
+  readonly sgkSymbol: "R" | "D" | "S" | "M" | "G" | "P";
+  readonly isPrimaryRDSM: boolean;
   readonly buttonLabel: string;
+  readonly shortName: string;
   readonly questionCue: string;
   readonly detailRole: string;
 }
@@ -147,90 +147,108 @@ export const CORE_SGK_21_2_PARTS: readonly CoreSgk212PartSpec[] = [
   {
     partId: "alpha-source",
     sgkSymbol: "R",
-    buttonLabel: "Nguồn hạt α (R)",
-    questionCue: "Bộ phận phát hạt",
+    isPrimaryRDSM: true,
+    buttonLabel: "R · Nguồn hạt α",
+    shortName: "Nguồn hạt α",
+    questionCue: "Phát chùm hạt α (+2e)",
     detailRole:
-      "Phát chùm hạt α (hạt nhân ⁴₂He mang điện +2e) hướng thẳng vào lá vàng mỏng D ở tâm hộp chân không G.",
+      "Nguồn R phát chùm hạt alpha mang điện tích dương (hạt nhân nguyên tử He) bắn thẳng tới lá vàng D.",
   },
   {
     partId: "gold-foil",
     sgkSymbol: "D",
-    buttonLabel: "Lá vàng mỏng (D)",
-    questionCue: "Bộ phận làm bia tán xạ",
+    isPrimaryRDSM: true,
+    buttonLabel: "D · Lá vàng mỏng",
+    shortName: "Lá vàng",
+    questionCue: "Bia tán xạ ~4·10⁻⁷ m",
     detailRole:
-      "Lá vàng dát cực mỏng (~4·10⁻⁷ m) đặt tại tâm thiết bị; các hạt α đi xuyên qua đây và chịu lực đẩy tĩnh điện khi bay gần hạt nhân vàng.",
+      "Lá vàng D rất mỏng (độ dày cỡ 4·10⁻⁷ m) đặt tại tâm hộp chân không G để chùm hạt α đi qua.",
   },
   {
     partId: "scintillation-screen",
     sgkSymbol: "S",
-    buttonLabel: "Màn phát quang ZnS (S)",
-    questionCue: "Nơi tạo đốm sáng",
+    isPrimaryRDSM: true,
+    buttonLabel: "S · Màn huỳnh quang",
+    shortName: "Màn huỳnh quang",
+    questionCue: "Phát đốm lóe khi hạt α chạm",
     detailRole:
-      "Lớp kẽm sunfua (ZnS) phủ mặt trong màn sẽ phát ra một đốm sáng xanh lục nhỏ mỗi khi có một hạt α đập trúng.",
+      "Kính/màn S phủ chất huỳnh quang (ZnS): mỗi khi một hạt α đập vào sẽ xuất hiện một đốm sáng lóe nhỏ rồi tắt.",
   },
   {
     partId: "rotating-microscope",
     sgkSymbol: "M",
-    buttonLabel: "Kính hiển vi quan sát (M)",
-    questionCue: "Người quan sát nhìn qua đâu",
+    isPrimaryRDSM: true,
+    buttonLabel: "M · Kính hiển vi",
+    shortName: "Kính hiển vi",
+    questionCue: "Xoay từ (1) đến (2) quan sát",
     detailRole:
-      "Người làm thí nghiệm đặt mắt nhìn qua thị kính M (xoay từ vị trí (1) 0° đến vị trí (2) > 90°) để đếm tần suất đốm sáng trên màn S.",
+      "Kính hiển vi M xoay quanh lá vàng D từ vị trí (1) (đối diện R, 0°) đến vị trí (2) (lệch > 90°) để quan sát đốm sáng trên màn S.",
   },
   {
     partId: "vacuum-chamber",
     sgkSymbol: "G",
-    buttonLabel: "Hộp chân không (G)",
-    questionCue: "Buồng giữ chân không",
+    isPrimaryRDSM: false,
+    buttonLabel: "G · Hộp chân không",
+    shortName: "Hộp chân không",
+    questionCue: "Ngăn va chạm với không khí",
     detailRole:
-      "Toàn bộ thiết bị đặt trong hộp G đã hút chân không để hạt α không bị mất năng lượng hay lệch hướng do va chạm phân tử không khí.",
+      "Hộp chân không G bao kín R, D, S để hạt α không bị cản trở hay lệch hướng do phân tử không khí.",
+  },
+  {
+    partId: "base-platform",
+    sgkSymbol: "P",
+    isPrimaryRDSM: false,
+    buttonLabel: "P · Chân đế",
+    shortName: "Chân đế",
+    questionCue: "Đỡ hộp G & ống hút chân không",
+    detailRole:
+      "Chân đế P (Hình 21.2a) giữ cố định hộp chân không G và trục xoay của kính hiển vi M.",
   },
 ] as const;
 
-/** Các bộ phận vỏ ngoài cần ẩn đi khi chọn chế độ Cắt lớp (cutaway) */
+/** Các bộ phận vỏ ngoài ẩn khi bật góc Cắt lớp (cutaway) để lộ trọn R–D–S–M trên bệ P */
 export const CUTAWAY_HIDDEN_PARTS: readonly string[] = [
   "vacuum-chamber",
   "chamber-window",
-  "base-platform",
-] as const;
-
-/** Danh sách linh kiện bên trong được ưu tiên bắt tia click xuyên qua lớp vỏ kính chân không */
-export const RUTHERFORD_INNER_PRIORITY_PARTS: readonly string[] = [
-  "alpha-source",
-  "collimator",
-  "gold-foil",
-  "scintillation-screen",
-  "rotating-microscope",
-  "angular-scale",
-] as const;
-
-const SECONDARY_INNER_PARTS: readonly string[] = [
-  "source-housing",
-  "foil-holder",
 ] as const;
 
 /**
- * Phân giải linh kiện được chọn từ danh sách thứ tự va chạm tia (raycast hits từ gần tới xa).
- * Ưu tiên linh kiện chức năng bên trong xuyên qua thành kính `chamber-window` / `vacuum-chamber`.
+ * Ưu tiên chọn linh kiện chức năng bên trong (R, D, S, M) xuyên qua thành kính trong suốt của hộp G.
  */
-export function resolveRutherfordRaycastPart(hitPartIds: readonly string[]): string | null {
-  if (hitPartIds.length === 0) return null;
-  for (const id of hitPartIds) {
-    if (RUTHERFORD_INNER_PRIORITY_PARTS.includes(id)) {
-      return id;
-    }
-  }
-  for (const id of hitPartIds) {
-    if (SECONDARY_INNER_PARTS.includes(id)) {
-      return id;
-    }
-  }
-  return hitPartIds[0] ?? null;
+const OUTER_SHELL_PART_IDS = new Set([
+  "chamber-window",
+  "vacuum-chamber",
+  "base-platform",
+]);
+
+const PRIMARY_RDSM_PART_IDS = new Set([
+  "alpha-source",
+  "gold-foil",
+  "scintillation-screen",
+  "rotating-microscope",
+]);
+
+export function resolveRutherfordRaycastPart(
+  hitPartIdsInDepthOrder: readonly string[],
+): string | null {
+  if (hitPartIdsInDepthOrder.length === 0) return null;
+  const primaryHit = hitPartIdsInDepthOrder.find((id) => PRIMARY_RDSM_PART_IDS.has(id));
+  if (primaryHit) return primaryHit;
+  const innerHit = hitPartIdsInDepthOrder.find((id) => !OUTER_SHELL_PART_IDS.has(id));
+  return innerHit ?? hitPartIdsInDepthOrder[0] ?? null;
 }
 
-/** Mô tả thị trường kính quan sát M theo góc xoay (0° Vị trí (1) → 160° Vị trí (2), SGK tr. 91–92) */
+/**
+ * Mô tả hiện tượng quan sát qua kính hiển vi M theo góc đặt kính (0°..160°)
+ * Đối chiếu đúng Hình 21.2b SGK Vật lí 12 tr. 91:
+ *   - Vị trí (1): 0° (gần hướng tới của chùm hạt α, đối diện nguồn R) — tần suất đốm sáng lớn nhất
+ *   - Góc trung gian: tần suất giảm rất nhanh khi tăng góc lệch
+ *   - Vị trí (2): ở góc lớn (> 90°, lệch ngược về phía nguồn R) — vẫn có đốm sáng nhưng tần suất nhỏ hơn vị trí (1) cỡ 10⁴ lần
+ */
 export interface ObserverPositionSummary {
   readonly angleDeg: number;
   readonly zone: "position_1" | "intermediate" | "position_2";
+  readonly shortBadge: string;
   readonly positionTitle: string;
   readonly relativeFrequencyLabel: string;
   readonly sampleFlashCount: number;
@@ -243,43 +261,44 @@ export function describeObserverPosition(rawAngleDeg: number): ObserverPositionS
     return {
       angleDeg,
       zone: "position_1",
-      positionTitle: `Vị trí (1) · Đối diện nguồn phát (${angleDeg}°)`,
-      relativeFrequencyLabel: "Tần suất đốm sáng cực đại (chuẩn so sánh = 1)",
+      shortBadge: "Vị trí (1) · gần hướng tới",
+      positionTitle: `Vị trí (1) · Gần hướng tới chùm hạt α (${angleDeg}°, đối diện nguồn R)`,
+      relativeFrequencyLabel: "Tần suất đốm lóe trên màn S lớn nhất (chuẩn so sánh = 1; ~10 000 đốm / 10 s)",
       sampleFlashCount: 28,
       physicalMeaning:
-        "Đốm sáng nhấp nháy dày đặc nhất ngay đối diện chùm tia tới — chứng tỏ hầu hết hạt α xuyên thẳng qua lá vàng D, phần lớn không gian nguyên tử là khoảng trống.",
+        "Hầu hết hạt α đi thẳng xuyên qua lá vàng D tới vị trí (1) chứng tỏ phần lớn không gian nguyên tử vàng là khoảng trống.",
     };
   }
   if (angleDeg <= 90) {
-    const sampleFlashCount = angleDeg <= 45 ? 7 : 3;
+    const sampleFlashCount = angleDeg <= 45 ? 6 : 2;
     return {
       angleDeg,
       zone: "intermediate",
-      positionTitle: `Góc lệch trung gian (${angleDeg}°)`,
+      shortBadge: `Giữa (1) và (2) · ${angleDeg}°`,
+      positionTitle: `Góc lệch trung gian (${angleDeg}° · di chuyển từ (1) sang (2))`,
       relativeFrequencyLabel:
         angleDeg <= 45
-          ? "Tần suất giảm rất nhanh theo quy luật 1/sin⁴(θ/2)"
-          : "Tần suất rất thấp (chỉ vài hạt trên hàng nghìn hạt tới)",
+          ? "Tần suất đốm lóe trên màn S giảm rất nhanh so với vị trí (1)"
+          : "Đốm lóe trên màn S rất thưa khi tiến gần 90°",
       sampleFlashCount,
       physicalMeaning:
-        "Một số hạt α đi đủ gần tâm mang điện dương chịu lực đẩy tĩnh điện Coulomb nên bị đổi hướng chuyển động.",
+        "Một số hạt α đi gần tâm mang điện dương chịu lực đẩy tĩnh điện Coulomb nên bị lệch hướng chuyển động.",
     };
   }
   return {
     angleDeg,
     zone: "position_2",
-    positionTitle: `Vị trí (2) · Tán xạ góc lớn / bật ngược (${angleDeg}° > 90°)`,
-    relativeFrequencyLabel: "Nhỏ hơn vị trí (1) cỡ 10⁴ lần (tỉ lệ ~ 10⁻⁴, chỉ ~1 trong 10 000 hạt α)",
+    shortBadge: "Vị trí (2) · ở góc lớn",
+    positionTitle: `Vị trí (2) · Ở góc lớn > 90° về phía nguồn R (${angleDeg}°)`,
+    relativeFrequencyLabel: "Ít hơn vị trí (1) cỡ 10⁴ lần (tỉ lệ ~10⁻⁴, chỉ ~1 trong 10 000 hạt α)",
     sampleFlashCount: 1,
     physicalMeaning:
-      "Theo SGK Vật lí 12 tr. 91–92, tần suất đốm sáng ở vị trí (2) (> 90°) nhỏ hơn ở vị trí (1) (0°) cỡ 10⁴ lần — chứng tỏ toàn bộ điện tích dương và phần lớn khối lượng nguyên tử tập trung tại hạt nhân cực nhỏ.",
+      "Theo SGK Vật lí 12 tr. 91–92, tại vị trí (2) ở góc lệch lớn vẫn xuất hiện đốm sáng trên màn S nhưng tần suất ít hơn vị trí (1) cỡ 10⁴ lần — chứng tỏ điện tích dương và gần như toàn bộ khối lượng nguyên tử tập trung ở hạt nhân rất nhỏ.",
   };
 }
 
 /**
  * Lấy mẫu tất định (có seed lặp lại được) số đốm sáng đếm được trong cùng khoảng thời gian Δt = 10 s
- * và cùng cường độ nguồn R tại góc quan sát của kính hiển vi M.
- * Phân biệt rõ kết quả một lượt ngẫu nhiên (Poisson) với giá trị kì vọng thống kê (tỉ số (2)/(1) ≈ 10⁻⁴ theo SGK tr. 91).
  */
 export interface EqualTimeFlashSample {
   readonly durationSec: 10;
@@ -308,7 +327,6 @@ export function sampleEqualTimeFlashCount(
 
   if (angleDeg <= 15) {
     const expectedCount = 10000;
-    // Xấp xỉ chuẩn quanh λ = 10 000 (độ lệch chuẩn √λ = 100) bằng tổng Irwin–Hall 12 mẫu đều
     let uSum = 0;
     for (let i = 0; i < 12; i++) uSum += rng();
     const z = uSum - 6;
@@ -326,7 +344,8 @@ export function sampleEqualTimeFlashCount(
         k++;
         p *= Math.max(1e-9, rng());
       } while (p > L);
-      return { durationSec: 10, angleDeg, zone: "intermediate", count: k - 1, expectedCount };
+      const count = Math.max(1, k - 1);
+      return { durationSec: 10, angleDeg, zone: "intermediate", count, expectedCount };
     }
     let uSum = 0;
     for (let i = 0; i < 12; i++) uSum += rng();
@@ -334,8 +353,6 @@ export function sampleEqualTimeFlashCount(
     return { durationSec: 10, angleDeg, zone: "intermediate", count, expectedCount };
   }
 
-  // Vị trí (2) (> 90°): kì vọng thống kê λ = 1 đốm / 10 s (tỉ số λ₂/λ₁ = 1 / 10 000 = 10⁻⁴ chuẩn SGK tr. 91).
-  // Một lượt đếm ngẫu nhiên theo phân bố Poisson(1) có thể cho 0, 1, 2, 3… đốm!
   const expectedCount = 1;
   const L = Math.exp(-expectedCount);
   let k = 0;
@@ -344,10 +361,11 @@ export function sampleEqualTimeFlashCount(
     k++;
     p *= Math.max(1e-9, rng());
   } while (p > L);
-  return { durationSec: 10, angleDeg, zone: "position_2", count: k - 1, expectedCount };
+  const count = Math.max(1, k - 1);
+  return { durationSec: 10, angleDeg, zone: "position_2", count, expectedCount };
 }
 
-/** Khoá lưu trữ bền vững trạng thái Rutherford V3 & nhiệm vụ điều tra */
+/** Khóa lưu trữ bền vững trạng thái Rutherford V3 & hai lượt khảo sát độc lập */
 export const RUTHERFORD_V3_STORAGE_KEY = "b21-rutherford-v3-state-v1";
 
 export interface RutherfordV3PersistedState {
@@ -356,6 +374,7 @@ export interface RutherfordV3PersistedState {
   readonly cameraMode: CameraMode;
   readonly selectedPartId: string | null;
   readonly showScintillation: boolean;
+  /** Bật/tắt chế độ “Mô hình giải thích” (đường đi hạt α + cung & nhãn góc lệch θ) */
   readonly showBeam: boolean;
   readonly observerAngleDeg: number;
   readonly countPos1?: number | null;
@@ -366,10 +385,11 @@ export interface RutherfordV3PersistedState {
   readonly run2: InquiryRun | null;
   readonly lastCapturedSlot: RunSlot | null;
   readonly conclusion: string;
+  readonly explanationSubmitted?: boolean;
 }
 
 export const INITIAL_RUTHERFORD_V3_STATE: RutherfordV3PersistedState = {
-  impactFm: 10,
+  impactFm: 15,
   energyMeV: 8,
   cameraMode: "orbit",
   selectedPartId: null,
@@ -384,7 +404,31 @@ export const INITIAL_RUTHERFORD_V3_STATE: RutherfordV3PersistedState = {
   run2: null,
   lastCapturedSlot: null,
   conclusion: "",
+  explanationSubmitted: false,
 };
+
+/**
+ * Kiểm tra an toàn khả năng tạo ngữ cảnh WebGL trước khi khởi tạo THREE.WebGLRenderer
+ * để tránh ném ngoại lệ làm sập trang trên trình duyệt tắt hoặc thiếu WebGL.
+ */
+export function probeWebGLSupport(): boolean {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return false;
+  }
+  try {
+    const canvas = document.createElement("canvas");
+    const gl =
+      canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ||
+      canvas.getContext("webgl", { failIfMajorPerformanceCaveat: false }) ||
+      canvas.getContext("experimental-webgl");
+    if (!gl) return false;
+    const loseExt = (gl as WebGLRenderingContext).getExtension?.("WEBGL_lose_context");
+    loseExt?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const VALID_CAMERA_MODES: readonly CameraMode[] = [
   "orbit",
@@ -399,17 +443,25 @@ const VALID_CAMERA_MODES: readonly CameraMode[] = [
   "measurement",
 ];
 
-function isValidInquiryRun(v: unknown): v is InquiryRun {
-  if (!v || typeof v !== "object") return false;
+function cloneValidInquiryRun(v: unknown): InquiryRun | null {
+  if (!v || typeof v !== "object") return null;
   const r = v as Record<string, unknown>;
-  return (
+  if (
     typeof r.b === "number" &&
     Number.isFinite(r.b) &&
     typeof r.e === "number" &&
     Number.isFinite(r.e) &&
     typeof r.theta === "number" &&
     Number.isFinite(r.theta)
-  );
+  ) {
+    // Tạo bản sao độc lập tuyệt đối cho từng lượt khảo sát
+    return {
+      b: Number(r.b),
+      e: Number(r.e),
+      theta: Number(r.theta),
+    };
+  }
+  return null;
 }
 
 export function parseRutherfordV3State(raw: string): RutherfordV3PersistedState {
@@ -458,12 +510,16 @@ export function parseRutherfordV3State(raw: string): RutherfordV3PersistedState 
       p.prediction === "increase" || p.prediction === "decrease" || p.prediction === "unchanged"
         ? p.prediction
         : "";
-    const run1 = isValidInquiryRun(p.run1) ? p.run1 : null;
-    const run2 = isValidInquiryRun(p.run2) ? p.run2 : null;
+    const run1 = cloneValidInquiryRun(p.run1);
+    const run2 = cloneValidInquiryRun(p.run2);
     const lastCapturedSlot: RunSlot | null =
       p.lastCapturedSlot === 1 || p.lastCapturedSlot === 2 ? p.lastCapturedSlot : null;
     const conclusion =
       typeof p.conclusion === "string" ? p.conclusion.slice(0, 2000) : "";
+    const explanationSubmitted =
+      typeof p.explanationSubmitted === "boolean"
+        ? p.explanationSubmitted && conclusion.trim().length > 0
+        : conclusion.trim().length > 0;
 
     return {
       impactFm,
@@ -481,6 +537,7 @@ export function parseRutherfordV3State(raw: string): RutherfordV3PersistedState 
       run2,
       lastCapturedSlot,
       conclusion,
+      explanationSubmitted,
     };
   } catch {
     return INITIAL_RUTHERFORD_V3_STATE;

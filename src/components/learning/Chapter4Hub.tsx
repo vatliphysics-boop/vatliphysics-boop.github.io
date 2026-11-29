@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { CHAPTER4_LESSONS, type Chapter4LessonSpec } from "@/lib/chapter4-lessons";
 import { SGK_TABLE_25_1 } from "@/lib/sgk-b25-decay";
-import { Nuclide } from "./Nuclide";
 import styles from "./NuclearLabManual.module.css";
 
 function LessonCardVisual({ lesson }: { readonly lesson: Chapter4LessonSpec }) {
@@ -68,7 +67,7 @@ function LessonCardVisual({ lesson }: { readonly lesson: Chapter4LessonSpec }) {
               ⁵⁶Fe (8,8 MeV)
             </text>
             <text x="196" y="16" fill="#cbd5e1" fontSize="10" fontWeight="600">
-              Đồ thị Eₗₖᵣ = Eₗₖ/A (MeV/nucleon)
+              Đồ thị Wₗₖ/A (MeV/nucleon)
             </text>
           </svg>
         </div>
@@ -113,44 +112,48 @@ function LessonCardVisual({ lesson }: { readonly lesson: Chapter4LessonSpec }) {
 
     case "B24":
       return (
-        <div className={styles.lessonCardMedia} style={{ background: "#f8fafc", padding: "8px 12px" }}>
-          <div style={{ fontSize: "11px", fontWeight: 700, color: "#0f62fe", marginBottom: "5px" }}>
-            Sơ đồ truyền năng lượng nhà máy điện hạt nhân &amp; ứng dụng bức xạ
-          </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-              gap: "5px",
-              fontSize: "11px",
-              lineHeight: 1.3,
-            }}
+        <div className={`${styles.lessonCardMedia} ${styles.lessonCardMediaDark}`}>
+          <svg
+            viewBox="0 0 360 140"
+            width="360"
+            height="140"
+            role="img"
+            aria-label="Sơ đồ nhà máy điện hạt nhân lò nước áp lực PWR 3 vòng tuần hoàn và vòng đầu dò PET-CT"
+            style={{ width: "100%", height: "100%", display: "block" }}
           >
-            {[
-              ["1. Lò phản ứng", "Phân hạch ²³⁵U"],
-              ["2. Chu trình 1", "Tải nhiệt kín"],
-              ["3. Bộ sinh hơi", "Chu trình 2 quay tua-bin"],
-              ["4. Máy phát", "Phát điện lưới"],
-            ].map(([step, desc]) => (
-              <div
-                key={step}
-                style={{
-                  background: "#ffffff",
-                  border: "1px solid #d0d7de",
-                  borderTop: "3px solid #0f62fe",
-                  padding: "5px 6px",
-                }}
-              >
-                <strong style={{ display: "block", color: "#161616", marginBottom: "1px" }}>
-                  {step}
-                </strong>
-                <span style={{ color: "#525252" }}>{desc}</span>
-              </div>
-            ))}
-          </div>
-          <div style={{ marginTop: "6px", fontSize: "11px", color: "#525252" }}>
-            Y học &amp; nông nghiệp: Chẩn đoán – xạ trị (<Nuclide sym="Ra" a={223} z={88} />, <Nuclide sym="Lu" a={177} z={71} />), phân bón (<Nuclide sym="P" a={32} z={15} />), chiếu xạ vải thiều.
-          </div>
+            <rect x="0" y="0" width="218" height="140" fill="#0b1220" />
+            {/* Vòm nhà lò PWR */}
+            <path d="M 18 118 L 18 54 Q 62 14 106 54 L 106 118 Z" fill="#162238" stroke="#38bdf8" strokeWidth="1.5" />
+            {/* Tâm lò & thanh điều khiển B4C */}
+            <rect x="34" y="68" width="26" height="36" rx="4" fill="#1e293b" stroke="#f59e0b" strokeWidth="1.5" />
+            <line x1="42" y1="48" x2="42" y2="82" stroke="#94a3b8" strokeWidth="2.2" />
+            <line x1="52" y1="48" x2="52" y2="82" stroke="#94a3b8" strokeWidth="2.2" />
+            {/* Bình sinh hơi */}
+            <rect x="74" y="58" width="22" height="46" rx="6" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.4" />
+            {/* Đường hơi sang Tua-bin & Máy phát */}
+            <polyline points="96,64 148,64 148,80" fill="none" stroke="#4ade80" strokeWidth="2" />
+            <polygon points="134,76 164,68 164,96 134,88" fill="#0f766e" stroke="#5eead4" strokeWidth="1.3" />
+            <rect x="172" y="72" width="32" height="22" rx="3" fill="#1d4ed8" stroke="#93c5fd" strokeWidth="1.2" />
+            <text x="14" y="18" fill="#e2e8f0" fontSize="10" fontWeight="600">
+              Lò PWR 3 vòng &amp; SCADA
+            </text>
+            <text x="176" y="86" fill="#ffffff" fontSize="9.5" fontWeight="700">
+              MWₑ
+            </text>
+
+            {/* Vòng đầu dò PET-CT bên phải */}
+            <rect x="220" y="0" width="140" height="140" fill="#121b2e" />
+            <circle cx="290" cy="76" r="38" fill="none" stroke="#38bdf8" strokeWidth="4" strokeDasharray="7 3" />
+            <circle cx="290" cy="76" r="14" fill="#1e293b" stroke="#64748b" strokeWidth="1.2" />
+            <line x1="254" y1="62" x2="326" y2="90" stroke="#facc15" strokeWidth="1.8" strokeDasharray="3 2" />
+            <circle cx="293" cy="77" r="3.5" fill="#fb7185" />
+            <text x="232" y="18" fill="#cbd5e1" fontSize="10" fontWeight="600">
+              PET-CT · ⁶⁰Co kGy
+            </text>
+            <text x="252" y="128" fill="#93c5fd" fontSize="9.5">
+              2γ · 511 keV (180°)
+            </text>
+          </svg>
         </div>
       );
 
@@ -272,14 +275,6 @@ export function Chapter4Hub() {
                       <span>Mở bài học</span>
                       <span aria-hidden="true">→</span>
                     </Link>
-                    {lesson.code === "B21" && (
-                      <Link
-                        href="/hoc-lieu/truc-quan?bai=B21&muc=b21-atomic-models"
-                        className={`${styles.cdsBtn} ${styles.cdsBtnGhost} ${styles.cdsBtnSmall}`}
-                      >
-                        Mô hình nguyên tử
-                      </Link>
-                    )}
                     <Link
                       href={`/hoc-lieu/truc-quan?bai=${lesson.code}&che-do=giao-vien`}
                       className={`${styles.cdsBtn} ${styles.cdsBtnGhost} ${styles.cdsBtnSmall}`}

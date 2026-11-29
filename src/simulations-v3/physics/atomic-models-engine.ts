@@ -235,3 +235,114 @@ export function isAtomicModelsInquiryComplete(
 }
 
 export const ATOMIC_MODELS_STORAGE_KEY = "b21-atomic-models-inquiry-v1";
+
+/* ==========================================================================
+   V3 TWIN SCATTERING CHAMBER BENCH & 3D HYDROGEN 1s VOLUMETRIC CLOUD HELPERS
+   ========================================================================== */
+
+/** Góc lệch cực đại (độ) của hạt α đi qua khối cầu dương phân bố đều Thomson (< 0,1°) */
+export const THOMSON_MAX_DEFLECTION_DEG = 0.018;
+
+/**
+ * Tính góc lệch (độ) của hạt α đi qua nguyên tử theo mô hình Thomson (khối cầu tích điện dương đều):
+ * Do bán kính vùng dương lớn (~10⁻¹⁰ m), cường độ điện trường ở mọi nơi đều rất yếu nên θ < 0,1°.
+ */
+export function computeThomsonDeflectionDeg(normalizedImpact: number): number {
+  const u = Math.abs(normalizedImpact);
+  if (!Number.isFinite(u) || u <= 1e-6) return 0;
+  // Đạt cực đại ~0,018° ngay rìa mặt cầu (u = 1) và giảm dần khi ra xa (u > 1)
+  const profile = u <= 1 ? u * (1.5 - 0.5 * u * u) : 1 / u;
+  return Number(Math.min(0.08, THOMSON_MAX_DEFLECTION_DEG * profile).toFixed(5));
+}
+
+export interface TwinChamberAlphaRay {
+  readonly thomsonSignedDeg: number;
+  readonly rutherfordAngleDeg: number;
+  readonly rutherfordSignedDeg: number;
+  readonly yOffsetNorm: number;
+  readonly zOffsetNorm: number;
+  readonly category: "straight" | "wide" | "backscatter";
+}
+
+/**
+ * Sinh cặp tia α song hành bắn đồng thời vào Buồng A (Thomson) và Buồng B (Rutherford):
+ * - Buồng A: toàn bộ chùm hạt lệch < 0,1°
+ * - Buồng B: > 99% đi gần như thẳng, các tia có tham số va chạm nhỏ bị lệch hyperbol lớn hoặc bật ngược > 90°
+ */
+export function sampleTwinChamberAlphaPair(nextRandom: () => number): TwinChamberAlphaRay {
+  const yOffsetNorm = (nextRandom() - 0.5) * 1.5;
+  const zOffsetNorm = (nextRandom() - 0.5) * 1.5;
+  const radialNorm = Math.hypot(yOffsetNorm, zOffsetNorm);
+  const sign = zOffsetNorm >= 0 ? 1 : -1;
+
+  const thomsonSignedDeg = computeThomsonDeflectionDeg(radialNorm) * sign;
+
+  const u = nextRandom();
+  let rutherfordAngleDeg: number;
+  let category: TwinChamberAlphaRay["category"];
+
+  // Trong mô phỏng trực quan buồng đôi (> 250 hạt bay liên tục), giữ đa số đi thẳng
+  // và tái hiện rõ nét các tia đi sát hạt nhân bị lệch góc lớn / bật ngược > 90°
+  if (u < 0.012) {
+    // Tán xạ ngược > 90° (94° – 174°)
+    rutherfordAngleDeg = 94 + nextRandom() * 80;
+    category = "backscatter";
+  } else if (u < 0.055) {
+    // Lệch góc rộng Coulomb (16° – 88°)
+    rutherfordAngleDeg = 16 + nextRandom() * 72;
+    category = "wide";
+  } else {
+    // > 94,5% tia hiển thị (đại diện cho > 99,9% thực nghiệm) đi thẳng < 1,5°
+    rutherfordAngleDeg = nextRandom() * 1.4;
+    category = "straight";
+  }
+
+  return {
+    thomsonSignedDeg,
+    rutherfordAngleDeg,
+    rutherfordSignedDeg: rutherfordAngleDeg * sign,
+    yOffsetNorm,
+    zOffsetNorm,
+    category,
+  };
+}
+
+export interface ElectronSample3DPoint {
+  readonly id: number;
+  readonly xA0: number;
+  readonly yA0: number;
+  readonly zA0: number;
+  readonly rA0: number;
+}
+
+/**
+ * Sinh tập điểm 3D đám mây xác suất Hydrogen 1s |ψ₁ₛ(r)|² ∝ exp(-2r/a₀)
+ * bằng phân phối bán kính cầu p(r) dr = (4r²/a₀³) exp(-2r/a₀) dr (Gamma(3, a₀/2))
+ * đồng bộ số lượng mẫu với danh sách mẫu của học sinh.
+ */
+export function buildHydrogen1s3DCloud(
+  sampleCount: number,
+  seedBase: number = 20260421,
+): ElectronSample3DPoint[] {
+  const capped = Math.max(0, Math.min(MAX_ELECTRON_SAMPLES, Math.floor(sampleCount)));
+  const points: ElectronSample3DPoint[] = [];
+  for (let idx = 0; idx < capped; idx += 1) {
+    const rng = createMulberry32((seedBase ^ 0x5bd1e995) + Math.imul(idx + 1, 2246822519));
+    const u1 = rng();
+    const u2 = rng();
+    const u3 = rng();
+    const rA0 = Math.min(ATOMIC_VIEWPORT_HALF_A0, -0.5 * Math.log(u1 * u2 * u3));
+    const cosTheta = 2 * rng() - 1;
+    const sinTheta = Math.sqrt(Math.max(0, 1 - cosTheta * cosTheta));
+    const phi = 2 * Math.PI * rng();
+    points.push({
+      id: idx + 1,
+      xA0: rA0 * sinTheta * Math.cos(phi),
+      yA0: rA0 * cosTheta,
+      zA0: rA0 * sinTheta * Math.sin(phi),
+      rA0,
+    });
+  }
+  return points;
+}
+

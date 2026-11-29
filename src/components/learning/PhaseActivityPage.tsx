@@ -98,7 +98,7 @@ export function PhaseActivityPage({
               /
             </span>
             <Link
-              href={`/demo-lesson?giai-doan=${meta.demoPhase}`}
+              href="/hoc-lieu/lop-hoc-dao-nguoc"
               style={{
                 color: "var(--text-secondary)",
                 textDecoration: "none",

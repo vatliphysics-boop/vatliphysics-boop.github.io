@@ -1,8 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
-import dynamic from "next/dynamic";
-const Simulation3D = dynamic(() => import("./Simulation3D"), { ssr: false, loading: () => <p role="status">Đang tải không gian 3D…</p> });
+import { useCallback, useState } from "react";
 import {
   CANONICAL_PHASE2_ACTIVITY_KEYS,
   getCanonicalPhysicsActivities,
@@ -11,19 +9,35 @@ import {
   type CanonicalActivityKey,
   type NuclearPhysicsLessonCode,
 } from "@/lib/curriculum";
-import { IsotopeActivity, NuclearBuilderActivity } from "./B21Activities";
+import { B22ConservationWorkbench } from "@/components/learning/chapter4/B22ConservationWorkbench";
 import { RutherfordApparatusV3 } from "@/simulations-v3/apparatus/rutherford/RutherfordApparatusV3";
-import { BindingEnergyLab, NuclearFission, NuclearFusion, NuclearReactionBalancer } from "./B22Activities";
-import { Carbon14Dating, GeigerRandomDecay, RadioactiveDecayHalfLife, RadiationProperties, RadiationSafety } from "./B23Activities";
-import { NuclearPowerEnergyFlow, ReactorControlConcept, NuclearMedicine, RadiationApplications } from "./B24Activities";
-import { NuclearPhysicsPracticeLab } from "./B25Activities";
-import { GuidedFissionLab } from "./GuidedFissionLab";
+import { MassSpectrometerApparatusV3 } from "@/simulations-v3/apparatus/mass-spectrometer/MassSpectrometerApparatusV3";
+import { PenningGammaApparatusV3 } from "@/simulations-v3/apparatus/penning-gamma-spectrometer/PenningGammaApparatusV3";
+import { FissionChamberApparatusV3 } from "@/simulations-v3/apparatus/fission-chamber/FissionChamberApparatusV3";
+import { TokamakApparatusV3 } from "@/simulations-v3/apparatus/tokamak/TokamakApparatusV3";
+import { GeigerApparatusV3 } from "@/simulations-v3/apparatus/geiger/GeigerApparatusV3";
+import { RadiationFieldApparatusV3 } from "@/simulations-v3/apparatus/radiation-field/RadiationFieldApparatusV3";
+import { HalfLifeApparatusV3 } from "@/simulations-v3/apparatus/half-life/HalfLifeApparatusV3";
+import { ShieldingBenchApparatusV3 } from "@/simulations-v3/apparatus/shielding-bench/ShieldingBenchApparatusV3";
+import { AmsCarbon14ApparatusV3 } from "@/simulations-v3/apparatus/ams-carbon14/AmsCarbon14ApparatusV3";
+import { PwrPlantApparatusV3 } from "@/simulations-v3/apparatus/pwr-plant/PwrPlantApparatusV3";
+import { PetSpectApparatusV3 } from "@/simulations-v3/apparatus/pet-spect-scanner/PetSpectApparatusV3";
+import { CobaltIrradiatorApparatusV3 } from "@/simulations-v3/apparatus/cobalt-irradiator/CobaltIrradiatorApparatusV3";
+import { Ba137mScalerApparatusV3 } from "@/simulations-v3/apparatus/ba137m-scaler-logger/Ba137mScalerApparatusV3";
+import { getStationByActivityKey } from "@/simulations-v3/core/ApparatusRegistry";
 
 export type ActivityKey = CanonicalActivityKey;
+
 export type PhysicsActivityProps = {
   activityKey: ActivityKey;
   customPrompt?: string;
   onProgress?: (done: boolean) => void;
+  lockedPhase1Prediction?: {
+    readonly choiceLabel: string;
+    readonly reason: string;
+    readonly bringQuestion?: string;
+  } | null;
+  onOpenPhase1?: () => void;
 };
 
 export const ACTIVITY_KEYS = {
@@ -40,134 +54,97 @@ function UnavailableActivity({ activityKey }: PhysicsActivityProps) {
     <div className="physics-lab" role="status">
       <p className="physics-intro">{activity?.title ?? "Hoạt động vật lí"}</p>
       <p className="physics-note">
-        Hoạt động này đã có trong catalog chương IV nhưng renderer tương tác chưa được triển khai. Không thể ghi nhận hoàn thành cho đến khi có mô phỏng thật.
+        Hoạt động này chưa tìm thấy mã thiết bị tương ứng trong hệ thống V3.
       </p>
     </div>
   );
 }
 
-function ActivityDataPanel({ activityKey, onProgress }: PhysicsActivityProps) {
-  switch (normalizeActivityKey(activityKey)) {
+export function FixedPhysicsActivityRenderer({
+  activityKey,
+  onProgress,
+  lockedPhase1Prediction,
+  onOpenPhase1,
+}: PhysicsActivityProps) {
+  const normalized = normalizeActivityKey(activityKey);
+  if (!normalized) return <UnavailableActivity activityKey={activityKey} />;
+
+  switch (normalized) {
     // B21
     case "rutherford_alpha_scattering":
-      return <RutherfordApparatusV3 onProgress={onProgress} />;
+      return (
+        <RutherfordApparatusV3
+          onProgress={onProgress}
+          lockedPhase1Prediction={lockedPhase1Prediction}
+          onOpenPhase1={onOpenPhase1}
+        />
+      );
     case "nuclear_structure_builder":
-      return <NuclearBuilderActivity onProgress={onProgress} />;
+      return <MassSpectrometerApparatusV3 mode="size_table" onProgress={onProgress} />;
     case "isotope_and_nuclear_size":
-      return <IsotopeActivity onProgress={onProgress} />;
-    
+      return <MassSpectrometerApparatusV3 mode="isotopes" onProgress={onProgress} />;
+
     // B22
     case "nuclear_reaction_balancer":
-      return <NuclearReactionBalancer onProgress={onProgress} />;
+      return <B22ConservationWorkbench onProgress={onProgress} />;
     case "binding_energy_lab":
-      return <BindingEnergyLab onProgress={onProgress} />;
+      return <PenningGammaApparatusV3 onProgress={onProgress} />;
     case "nuclear_fission":
-      return <NuclearFission onProgress={onProgress} />;
+      return <FissionChamberApparatusV3 onProgress={onProgress} />;
     case "nuclear_fusion":
-      return <NuclearFusion onProgress={onProgress} />;
-      
+      return <TokamakApparatusV3 onProgress={onProgress} />;
+
     // B23
     case "geiger_random_decay":
-      return <GeigerRandomDecay onProgress={onProgress} />;
+      return <GeigerApparatusV3 onProgress={onProgress} />;
     case "radiation_properties":
-      return <RadiationProperties onProgress={onProgress} />;
+      return <RadiationFieldApparatusV3 onProgress={onProgress} />;
     case "radioactive_decay_half_life":
-      return <RadioactiveDecayHalfLife onProgress={onProgress} />;
-    case "carbon14_dating":
-      return <Carbon14Dating onProgress={onProgress} />;
+      return <HalfLifeApparatusV3 onProgress={onProgress} />;
     case "radiation_safety":
-      return <RadiationSafety onProgress={onProgress} />;
+      return <ShieldingBenchApparatusV3 onProgress={onProgress} />;
+    case "carbon14_dating":
+      return <AmsCarbon14ApparatusV3 onProgress={onProgress} />;
 
     // B24
     case "nuclear_power_energy_flow":
-      return <NuclearPowerEnergyFlow onProgress={onProgress} />;
+      return <PwrPlantApparatusV3 initialFocus="energy_chain" onProgress={onProgress} />;
     case "reactor_control_concept":
-      return <ReactorControlConcept onProgress={onProgress} />;
+      return <PwrPlantApparatusV3 initialFocus="reactor_control" onProgress={onProgress} />;
     case "nuclear_medicine":
-      return <NuclearMedicine onProgress={onProgress} />;
+      return <PetSpectApparatusV3 onProgress={onProgress} />;
     case "radiation_applications":
-      return <RadiationApplications onProgress={onProgress} />;
+      return <CobaltIrradiatorApparatusV3 onProgress={onProgress} />;
 
     // B25
     case "nuclear_physics_practice_lab":
-      return <NuclearPhysicsPracticeLab onProgress={onProgress} />;
+      return <Ba137mScalerApparatusV3 onProgress={onProgress} />;
 
-    case null:
     default:
       return <UnavailableActivity activityKey={activityKey} />;
   }
 }
 
-export function FixedPhysicsActivityRenderer({ activityKey, customPrompt, onProgress }: PhysicsActivityProps) {
-  const normalized = normalizeActivityKey(activityKey);
-  const isB21NucleonOrIsotope =
-    normalized === "nuclear_structure_builder" ||
-    normalized === "isotope_and_nuclear_size";
-
-  const observed = useRef(false);
-  const answered = useRef(false);
-  const hadReportedComplete = useRef(false);
-
-  const report = useCallback(
-    (part: "observed" | "answered", done: boolean) => {
-      if (part === "observed") observed.current = done;
-      else answered.current = done;
-
-      // Gắn điều kiện hoàn thành vào việc hoàn thành thực chất bài tập trong ActivityDataPanel
-      // (tuyệt đối không tự hoàn thành chỉ vì 3D xoay 1,5s và không xóa tiến độ đã lưu khi chuyển mục).
-      const nextDone = answered.current;
-
-      if (nextDone || hadReportedComplete.current) {
-        onProgress?.(nextDone);
-      }
-      hadReportedComplete.current = nextDone;
-    },
-    [onProgress],
-  );
-  const reportObserved = useCallback((done: boolean) => report("observed", done), [report]);
-  const reportAnswered = useCallback((done: boolean) => report("answered", done), [report]);
-
-  if (!normalized) return <UnavailableActivity activityKey={activityKey} />;
-
-  // Core processes own both their visual and numerical state. A second generic
-  // viewer would display a different run and report unrelated completion.
-  if (normalized === "rutherford_alpha_scattering") return <RutherfordApparatusV3 onProgress={onProgress} />;
-  if (normalized === "radioactive_decay_half_life") return <RadioactiveDecayHalfLife onProgress={onProgress} />;
-  if (normalized === "nuclear_fission") return <GuidedFissionLab onProgress={onProgress} />;
-  if (normalized === "nuclear_power_energy_flow") return <NuclearPowerEnergyFlow onProgress={onProgress} />;
-  if (normalized === "reactor_control_concept") return <ReactorControlConcept onProgress={onProgress} />;
-  if (normalized === "nuclear_physics_practice_lab") return <NuclearPhysicsPracticeLab onProgress={onProgress} />;
-
-  return (
-    <div className="interactive-experiment">
-      <Simulation3D activityKey={normalized} customPrompt={customPrompt} onObserved={reportObserved} />
-      <details
-        open
-        style={{ marginTop: "14px", background: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "14px 18px" }}
-      >
-        <summary style={{ cursor: "pointer", fontWeight: 700, color: "#0f172a" }}>
-          {isB21NucleonOrIsotope
-            ? "Bàn thực hành cấu tạo hạt nhân, kí hiệu A/Z/N & câu hỏi kiểm tra"
-            : "Bàn thực hành tương tác, xử lí dữ liệu & câu hỏi kiểm tra"}
-        </summary>
-        <div style={{ marginTop: "12px" }}>
-          <p className="physics-note">Khung quan sát bổ trợ 3D ở trên và bàn thực hành bên dưới bổ sung cho nhau. Hoàn thành đủ các nhiệm vụ thực hành bên dưới để ghi nhận kết quả.</p>
-          <ActivityDataPanel activityKey={normalized} onProgress={reportAnswered} />
-        </div>
-      </details>
-    </div>
-  );
-}
-
-export function PhysicsActivityList({ lessonCode, onCompleteAll, requiredActivity, omitActivity }: {
+export function PhysicsActivityList({
+  lessonCode,
+  onCompleteAll,
+  requiredActivity,
+  omitActivity,
+}: {
   lessonCode: NuclearPhysicsLessonCode;
   onCompleteAll?: () => void;
   requiredActivity?: CanonicalActivityKey;
   omitActivity?: CanonicalActivityKey;
 }) {
-  const activities = (getCanonicalPhysicsActivities(lessonCode) || []).filter(activity => activity.key !== omitActivity);
-  const required = requiredActivity ? activities.filter(activity => activity.key === requiredActivity) : activities;
-  const [expanded, setExpanded] = useState<string | null>(requiredActivity ?? activities[0]?.key ?? null);
+  const activities = (getCanonicalPhysicsActivities(lessonCode) || []).filter(
+    (activity) => activity.key !== omitActivity,
+  );
+  const required = requiredActivity
+    ? activities.filter((activity) => activity.key === requiredActivity)
+    : activities;
+  const [expanded, setExpanded] = useState<string | null>(
+    requiredActivity ?? activities[0]?.key ?? null,
+  );
   const [completionMap, setCompletionMap] = useState<Record<string, boolean>>({});
 
   const handleActivityProgress = useCallback((key: string, done: boolean) => {
@@ -182,42 +159,75 @@ export function PhysicsActivityList({ lessonCode, onCompleteAll, requiredActivit
   return (
     <div className="physics-activity-list">
       {activities.map((activity, index) => (
-        <article className="student-paper" key={activity.activityCode} style={{ marginBottom: "40px" }}>
-          <header style={{ marginBottom: "32px", borderBottom: "1px solid var(--border-light)", paddingBottom: "24px" }}>
-            <div>
-              <p className="student-kicker">{activity.activityCode}{requiredActivity && (activity.key === requiredActivity ? " · Hoạt động chính" : " · Tự chọn")}</p>
-              <h3 className="student-heading"><button type="button" className="activity-expand" aria-expanded={expanded === activity.key} aria-controls={`activity-${activity.key}`} onClick={() => setExpanded(expanded === activity.key ? null : activity.key)}>{activity.title} <span aria-hidden="true">{expanded === activity.key ? "−" : "+"}</span></button></h3>
-              <p style={{ color: "var(--text-secondary)", fontSize: "16px", lineHeight: 1.6 }}>{activity.shortDescription}</p>
-              {completionMap[activity.key] && (
-                <p style={{ color: "var(--semantic-success)", fontSize: "14px", marginTop: "8px", fontWeight: 500 }}>
-                  ✓ Đã hoàn thành tiêu chí hoạt động {index + 1}
-                </p>
-              )}
-            </div>
+        <article
+          className="student-paper"
+          key={activity.activityCode}
+          style={{ marginBottom: "32px" }}
+        >
+          <header
+            style={{
+              marginBottom: "20px",
+              borderBottom: "1px solid var(--border-light)",
+              paddingBottom: "16px",
+            }}
+          >
+            <p className="student-kicker">
+              {activity.activityCode}
+              {getStationByActivityKey(activity.key)
+                ? ` · Thiết bị V3: ${getStationByActivityKey(activity.key)?.stationId}`
+                : ""}
+              {requiredActivity &&
+                (activity.key === requiredActivity ? " · Hoạt động chính" : " · Tự chọn")}
+            </p>
+            <h3 className="student-heading">
+              <button
+                type="button"
+                className="activity-expand"
+                aria-expanded={expanded === activity.key}
+                aria-controls={`activity-${activity.key}`}
+                onClick={() => setExpanded(expanded === activity.key ? null : activity.key)}
+              >
+                {activity.title}{" "}
+                <span aria-hidden="true">{expanded === activity.key ? "−" : "+"}</span>
+              </button>
+            </h3>
+            <p style={{ color: "var(--text-secondary)", fontSize: "15px", lineHeight: 1.55 }}>
+              {activity.shortDescription}
+            </p>
+            {completionMap[activity.key] && (
+              <p
+                style={{
+                  color: "var(--semantic-success)",
+                  fontSize: "13.5px",
+                  marginTop: "6px",
+                  fontWeight: 600,
+                }}
+              >
+                ✓ Đã hoàn thành tiêu chí hoạt động {index + 1}
+              </p>
+            )}
           </header>
-          {expanded === activity.key && <div id={`activity-${activity.key}`}><FixedPhysicsActivityRenderer
-            activityKey={activity.key}
-            onProgress={(done) => handleActivityProgress(activity.key, done)}
-          /></div>}
+          {expanded === activity.key && (
+            <div id={`activity-${activity.key}`}>
+              <FixedPhysicsActivityRenderer
+                activityKey={activity.key}
+                onProgress={(done) => handleActivityProgress(activity.key, done)}
+              />
+            </div>
+          )}
         </article>
       ))}
       {onCompleteAll && (
-        <div style={{ textAlign: "center", marginTop: "32px" }}>
+        <div style={{ textAlign: "center", marginTop: "24px" }}>
           <button
             className="btn primary"
             onClick={onCompleteAll}
             disabled={!allActivitiesDone}
-            title={allActivitiesDone ? "Xác nhận đã hoàn thành" : "Hoàn thành hoạt động chính để mở khóa"}
           >
             {allActivitiesDone
               ? "Đánh dấu đã hoàn thành các mô phỏng"
-              : `Hoàn thành ${required.filter(activity => completionMap[activity.key]).length}/${required.length} hoạt động chính`}
+              : `Hoàn thành ${required.filter((a) => completionMap[a.key]).length}/${required.length} hoạt động chính`}
           </button>
-          {!allActivitiesDone && (
-            <p style={{ color: "var(--text-muted)", fontSize: "13px", marginTop: "8px" }}>
-              Em cần hoàn thành tiêu chí của hoạt động chính trước khi xác nhận.
-            </p>
-          )}
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@ import videoMetadata from "@/data/nuclear-video-metadata.json";
 
 export const NUCLEAR_VIDEO_METADATA = videoMetadata;
 
-export const NUCLEAR_LAB_PATH = "/hoc-lieu/phong-hat-nhan";
+export const NUCLEAR_LAB_PATH = "/hoc-lieu/truc-quan";
 
 export const NUCLEAR_LAB_LESSONS = [
   {
@@ -40,7 +40,10 @@ export const NUCLEAR_LAB_LESSONS = [
 export type NuclearLabLesson = (typeof NUCLEAR_LAB_LESSONS)[number];
 
 export function nuclearLabUrl(code: NuclearLabLesson["code"], target?: "mo-hinh" | "video") {
-  return `${NUCLEAR_LAB_PATH}?bai=${code}${target ? `#${target}` : ""}`;
+  if (target === "video") {
+    return `/truoc-gio-hoc/video-hoat-hinh?bai=${code}`;
+  }
+  return `${NUCLEAR_LAB_PATH}?bai=${code}`;
 }
 
 export function nuclearVideoUrl(code: NuclearLabLesson["code"]) {

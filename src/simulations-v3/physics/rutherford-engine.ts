@@ -331,3 +331,88 @@ export function generateRutherfordDistribution(
     binWidthDeg,
   }));
 }
+
+/** Độ dày lá vàng mỏng thực nghiệm Au theo SGK Vật lí 12 tr. 91 (~4·10⁻⁷ m) */
+export const RUTHERFORD_GOLD_FOIL_THICKNESS_M = 4e-7;
+
+/** Hằng số thời gian tắt dần lân quang τ (s) của màn huỳnh quang ZnS thực nghiệm */
+export const ZNS_PHOSPHOR_TAU_SEC = 0.42;
+
+export interface ExperimentalBeamRay {
+  readonly scatteringAngleDeg: number;
+  readonly signedHorizontalDeg: number;
+  readonly verticalSpreadRad: number;
+  readonly zone: "position_1" | "wide_angle" | "position_2";
+}
+
+/**
+ * Lấy mẫu 1 hạt α trong chùm tia thực nghiệm mật độ cao bắn qua lá vàng mỏng Au (4·10⁻⁷ m)
+ * theo tiết diện vi phân Rutherford dσ/dΩ ∝ 1 / sin⁴(θ/2):
+ * - > 99% hạt đi gần như thẳng qua lá vàng tới Vị trí (1) (0°)
+ * - Một tỉ lệ nhỏ lệch góc rộng (10° – 90°)
+ * - Tỉ lệ cực hiếm (~10⁻⁴ – 10⁻³ trên chùm hiển thị) tán xạ ngược > 90° về Vị trí (2)
+ */
+export function sampleExperimentalBeamRay(
+  nextRandom01: () => number,
+  energyMeV: number = 8,
+  visualBackscatterBoost: boolean = false,
+): ExperimentalBeamRay {
+  const clampedE = Math.max(RUTHERFORD_LIMITS.energyMeV.min, Math.min(RUTHERFORD_LIMITS.energyMeV.max, energyMeV));
+  const energyScale = (8 / clampedE) ** 2;
+  // Chọn góc chắn tán xạ nhiều lần nhỏ θ_min ≈ 0,52° sao cho > 99,2% hạt nằm trong chùm thẳng < 5°
+  const invNorm = 48000 / energyScale;
+
+  const uRaw = Math.max(0, Math.min(0.9999999, nextRandom01()));
+  const phi = nextRandom01() * Math.PI * 2;
+
+  // Khi bật visualBackscatterBoost cho luồng hạt 3D trực quan (~350 hạt/giây), duy trì >99,1% đi thẳng
+  // nhưng bảo đảm cứ vài giây học sinh tận mắt thấy 1 tia tán xạ ngược > 90° bay về Vị trí (2).
+  let scatteringAngleDeg: number;
+  if (visualBackscatterBoost && uRaw < 0.0014) {
+    // Tán xạ ngược > 90° theo đúng đuôi phân bố 1/sin⁴(θ/2) trên [90°, 178°]
+    const uBack = uRaw / 0.0014; // [0, 1) -> sin²(θ/2) ∈ [0.5, 1.0]
+    const sinSqHalf = 1 / (2 - uBack * 0.9994);
+    scatteringAngleDeg = (2 * Math.asin(Math.min(1, Math.sqrt(sinSqHalf))) * 180) / Math.PI;
+  } else if (visualBackscatterBoost && uRaw < 0.0088) {
+    // Tán xạ góc rộng [8°, 90°] theo đúng phân bố 1/sin⁴(θ/2)
+    const uWide = (uRaw - 0.0014) / (0.0088 - 0.0014);
+    const invSinSq8 = 1 / Math.sin((4 * Math.PI) / 180) ** 2; // ~205.5
+    const invSinSq = 2 + uWide * (invSinSq8 - 2);
+    scatteringAngleDeg = (2 * Math.asin(1 / Math.sqrt(invSinSq)) * 180) / Math.PI;
+  } else {
+    const sinHalf = 1 / Math.sqrt(1 + uRaw * invNorm);
+    scatteringAngleDeg = (2 * Math.asin(Math.min(1, sinHalf)) * 180) / Math.PI;
+  }
+
+  const sign = Math.cos(phi) >= 0 ? 1 : -1;
+  const signedHorizontalDeg = scatteringAngleDeg * sign;
+  const verticalSpreadRad = Math.sin(phi) * Math.min(0.16, (scatteringAngleDeg * Math.PI) / 180 * 0.22);
+
+  const zone: ExperimentalBeamRay["zone"] =
+    scatteringAngleDeg > 90
+      ? "position_2"
+      : scatteringAngleDeg > 10
+        ? "wide_angle"
+        : "position_1";
+
+  return {
+    scatteringAngleDeg,
+    signedHorizontalDeg,
+    verticalSpreadRad,
+    zone,
+  };
+}
+
+/**
+ * Độ sáng tương đối của đốm lóe huỳnh quang ZnS suy giảm theo hàm mũ I(t) = exp(-Δt / τ)
+ */
+export function computePhosphorDecay(
+  elapsedSec: number,
+  tauSec: number = ZNS_PHOSPHOR_TAU_SEC,
+): number {
+  if (!Number.isFinite(elapsedSec) || elapsedSec < 0) return 0;
+  if (tauSec <= 0) return 0;
+  const val = Math.exp(-elapsedSec / tauSec);
+  return val < 0.005 ? 0 : val;
+}
+

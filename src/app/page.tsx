@@ -66,11 +66,11 @@ export default function Home() {
               <h1 id="lab-title">Vật lí <span>hạt nhân</span></h1>
               <p className={styles.lead}>Bắt đầu với hạt nhân carbon-12. Xoay mô hình, chọn từng nucleon và dùng cắt lớp để quan sát bên trong. Sau đó, dùng video và bài tập để khám phá trọn chương B21–B25.</p>
               <div className={styles.links}>
-                <Link href={nuclearLabUrl("B21", "video")} className={styles.primary}>Video bài học 3D ↗</Link>
-                <Link href="/hoc-lieu/phong-hat-nhan-v2?bai=B21">Phòng học tương tác v2 ↗</Link>
+                <Link href="/truoc-gio-hoc/video-hoat-hinh" className={styles.primary}>Video bài học 3D ↗</Link>
+                <Link href="/hoc-lieu/truc-quan?bai=B21">Bàn thí nghiệm 3D V3 ↗</Link>
                 <a href="#mo-hinh-trang-chu">Quan sát 3D ↓</a>
                 <Link href="/hoc-lieu">Kho học liệu</Link>
-                <Link href="/demo-lesson">Tiến trình ba pha</Link>
+                <Link href="/hoc-lieu/lop-hoc-dao-nguoc">Tiến trình ba pha</Link>
               </div>
               <div className={styles.ledger}>
                 <span><strong>05</strong> bài học</span>
@@ -84,7 +84,7 @@ export default function Home() {
             </div>
           </div>
           <nav aria-label="Mô hình và video theo bài" className={`${styles.wrap} ${styles.lessonRail}`}>
-            <p>Chọn bài để mở mô hình và video</p>
+            <p>Chọn bài để mở bàn thí nghiệm 3D và tiến trình 3 pha</p>
             <div>
               {NUCLEAR_LAB_LESSONS.map((lesson) => (
                 <Link key={lesson.code} href={nuclearLabUrl(lesson.code)}>
@@ -147,11 +147,11 @@ export default function Home() {
             </div>
 
             <Link
-              href="/demo-lesson"
+              href="/hoc-lieu/truc-quan?bai=B21"
               className="btn"
               style={{ fontSize: "13.5px", fontWeight: 600, color: "var(--text-primary)" }}
             >
-              Trải nghiệm tiến trình mẫu →
+              Trải nghiệm tiến trình 3 pha →
             </Link>
           </div>
 
@@ -169,7 +169,7 @@ export default function Home() {
                 title: "Khám phá mô phỏng và kiểm tra chẩn đoán",
                 desc: "Học sinh tương tác với mô phỏng 3D về cấu trúc hạt nhân, sự phân rã phóng xạ, đọc tư liệu lịch sử và hoàn thành câu hỏi chẩn đoán nhanh có phản hồi tức thời.",
                 latex: "A = Z + N, \\quad R = 1{,}2 \\times 10^{-15} A^{1/3}\\text{ m}",
-                href: "/demo-lesson",
+                href: "/hoc-lieu/truc-quan?bai=B21&pha=before",
                 cta: "Thực hành Giai đoạn 1 →",
               },
               {
@@ -178,7 +178,7 @@ export default function Home() {
                 title: "Xử lí số liệu thực nghiệm và tranh biện",
                 desc: "Làm việc nhóm xử lí bảng số liệu thực nghiệm vẽ đồ thị chu kì bán rã, lập sơ đồ ứng dụng đồng vị phóng xạ và đóng vai hội đồng thẩm định an toàn điện hạt nhân.",
                 latex: "N(t) = N_0 \\cdot 2^{-\\frac{t}{T}}, \\quad \\Delta E = \\Delta m \\cdot c^2",
-                href: "/demo-lesson",
+                href: "/hoc-lieu/truc-quan?bai=B21&pha=in_class",
                 cta: "Thực hành Giai đoạn 2 →",
               },
               {
@@ -187,7 +187,7 @@ export default function Home() {
                 title: "Luyện tập phân hóa và nhật kí tự học",
                 desc: "Giải bài tập định lượng phân hóa, ghi nhận nhật kí tự đánh giá năng lực tự học (SRL) và tra cứu gợi ý từng bước cùng Trợ lí học tập Vật lí 12.",
                 latex: "\\Delta N(t) = N_0\\left(1 - e^{-\\frac{\\ln 2}{T}t}\\right)",
-                href: "/hoc-lieu/ai",
+                href: "/hoc-lieu/ai-giao-vien?che-do=hoc-sinh",
                 cta: "Mở Trợ lí học tập & SRL →",
               },
             ].map((item) => (
@@ -412,7 +412,7 @@ export default function Home() {
                 </p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", fontSize: "13.5px" }}>
                   <Link
-                    href={`/hoc-lieu/phong-hat-nhan-v2?bai=${lesson.code}`}
+                    href={`/hoc-lieu/truc-quan?bai=${lesson.code}`}
                     style={{
                       color: "var(--color-primary)",
                       fontWeight: 700,
@@ -420,10 +420,10 @@ export default function Home() {
                       textUnderlineOffset: "4px",
                     }}
                   >
-                    Bài giảng 3D v2 ({lesson.code}) ↗
+                    Bàn thí nghiệm V3 ({lesson.code}) ↗
                   </Link>
                   <Link
-                    href={`/hoc-lieu/truc-quan?bai=${lesson.code}`}
+                    href={`/hoc-lieu/truc-quan?bai=${lesson.code}&che-do=giao-vien`}
                     style={{
                       color: "var(--text-primary)",
                       fontWeight: 600,
@@ -431,7 +431,7 @@ export default function Home() {
                       textUnderlineOffset: "4px",
                     }}
                   >
-                    Mô phỏng 3D
+                    Chế độ Giáo viên
                   </Link>
                   <Link
                     href={`/hoc-lieu?bai=${lesson.code}`}
@@ -531,7 +531,7 @@ export default function Home() {
                 code: "STUDIO 01",
                 tag: "Thực nghiệm 3D",
                 title: "Phòng thí nghiệm Mô phỏng 3D",
-                desc: "Quan sát trực quan 17 mô phỏng hạt nhân, điều chỉnh thông số thanh điều khiển và lắp ghép kịch bản dạy học.",
+                desc: "Quan sát trực quan hệ thiết bị thực nghiệm hạt nhân V3, chỉnh thông số cơ – điện và đo đạc trên máy đo thực tế.",
                 href: "/hoc-lieu/truc-quan",
                 cta: "Mở Phòng thí nghiệm 3D →",
               },
@@ -556,7 +556,7 @@ export default function Home() {
                 tag: "Hỗ trợ tự học",
                 title: "Trợ lí Học tập & Đánh giá SRL",
                 desc: "Tra cứu công thức chuẩn LaTeX, gợi mở giải bài tập từng bước và hỗ trợ giáo viên thiết kế phiếu học tập.",
-                href: "/hoc-lieu/ai",
+                href: "/hoc-lieu/ai-giao-vien?che-do=hoc-sinh",
                 cta: "Mở Trợ lí Vật lí 12 →",
               },
             ].map((card) => (

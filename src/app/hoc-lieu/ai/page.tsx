@@ -1,35 +1,41 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { PortalShell } from "@/components/PortalShell";
-import { AILearningWorkspace } from "@/components/learning/AILearningWorkspace";
+import { useRouter, useSearchParams } from "next/navigation";
 
-function AILearningContent() {
+const VALID_CODES = new Set(["B21", "B22", "B23", "B24", "B25"]);
+
+function LegacyAiRedirectInner() {
+  const router = useRouter();
   const sp = useSearchParams();
-  const bai = sp.get("bai") ?? undefined;
+  const rawBai = sp.get("bai");
+  const normalized = rawBai ? rawBai.trim().toUpperCase() : "";
+  const code = VALID_CODES.has(normalized) ? normalized : "";
+  const target = code
+    ? `/hoc-lieu/ai-giao-vien?che-do=hoc-sinh&bai=${code}`
+    : "/hoc-lieu/ai-giao-vien?che-do=hoc-sinh";
+
+  useEffect(() => {
+    router.replace(target);
+  }, [router, target]);
+
   return (
-    <PortalShell
-      aiLessonCode={bai}
-      role="student"
-      active="tutor"
-      publicLibrary
-      account={
-        <Link className="btn small" href="/hoc-lieu">
-          Kho học liệu
+    <div style={{ padding: "32px", textAlign: "center" }}>
+      <p>Đang mở Không gian Trợ lý Học tập & Giáo viên…</p>
+      <p style={{ marginTop: "12px" }}>
+        <Link className="btn primary" href={target}>
+          Tiếp tục →
         </Link>
-      }
-    >
-      <AILearningWorkspace key={bai ?? "B21"} initialCode={bai} headingLevel={1} />
-    </PortalShell>
+      </p>
+    </div>
   );
 }
 
-export default function AILearningPage() {
+export default function StudentAIRedirectPage() {
   return (
-    <Suspense fallback={<div style={{ padding: "32px" }}>Đang mở trợ lí học tập…</div>}>
-      <AILearningContent />
+    <Suspense fallback={<div style={{ padding: "32px" }}>Đang chuyển hướng…</div>}>
+      <LegacyAiRedirectInner />
     </Suspense>
   );
 }

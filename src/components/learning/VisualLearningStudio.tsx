@@ -164,8 +164,9 @@ export function VisualLearningStudio({
     return loadTeacherLessonDraft(sampleLesson.code);
   }, [storedDraftRaw, sampleLesson.code]);
 
-  // Chế độ giáo viên & bản nháp đang chỉnh sửa trực tiếp trên màn hình
+  // Chế độ giáo viên & chế độ mở rộng toàn bàn thí nghiệm
   const [teacherMode, setTeacherMode] = useState(initialTeacherMode);
+  const [labFocusMode, setLabFocusMode] = useState(false);
   const [previewAsStudent, setPreviewAsStudent] = useState(false);
   const [useCustomDraft, setUseCustomDraft] = useState(false);
   const [editingDraft, setEditingDraft] = useState(false);
@@ -322,7 +323,6 @@ export function VisualLearningStudio({
     ) => {
       const current = loadStudentNotebook(sampleLesson.code);
       const has = current.completedSectionIds.includes(sectionId);
-      // Bảo vệ tiến độ: chuyển tab/pha hoặc remount mô phỏng chưa tương tác không được xóa mục đã hoàn thành thực chất
       if (has && !done && !options?.allowUnmark) return;
       if (done === has) return;
       const nextIds = done
@@ -518,6 +518,14 @@ export function VisualLearningStudio({
           </span>
           <button
             type="button"
+            className={`${styles.cdsBtn} ${styles.cdsBtnSmall}`}
+            aria-pressed={labFocusMode}
+            onClick={() => setLabFocusMode((prev) => !prev)}
+          >
+            {labFocusMode ? "Hiện mục lục bên trái" : "Rộng toàn bàn thí nghiệm"}
+          </button>
+          <button
+            type="button"
             className={`${styles.cdsBtn} ${styles.cdsBtnSmall} ${
               teacherMode ? styles.cdsBtnPrimary : ""
             }`}
@@ -631,45 +639,6 @@ export function VisualLearningStudio({
               </button>
             </div>
           </div>
-
-          {sampleLesson.lessonGoals && (
-            <details
-              style={{
-                background: "#ffffff",
-                border: "1px solid #a6c8ff",
-                padding: "10px 14px",
-                fontSize: "13.5px",
-                lineHeight: 1.55,
-              }}
-            >
-              <summary style={{ cursor: "pointer", fontWeight: 700, color: "#002d9c" }}>
-                Mục tiêu tổng thể Bài {sampleLesson.number} &amp; phân bổ thời lượng 3 pha (Trước giờ:{" "}
-                {resolvedLesson.sections
-                  .filter((s) => s.phase === "before")
-                  .reduce((sum, s) => sum + s.minutes, 0)}{" "}
-                phút · Trên lớp:{" "}
-                {resolvedLesson.sections
-                  .filter((s) => s.phase === "in_class")
-                  .reduce((sum, s) => sum + s.minutes, 0)}{" "}
-                phút · Sau giờ:{" "}
-                {resolvedLesson.sections
-                  .filter((s) => s.phase === "after")
-                  .reduce((sum, s) => sum + s.minutes, 0)}{" "}
-                phút)
-              </summary>
-              <ul style={{ margin: "8px 0 0", paddingLeft: "18px" }}>
-                <li>
-                  <strong>Kiến thức:</strong> {sampleLesson.lessonGoals.knowledge}
-                </li>
-                <li>
-                  <strong>Năng lực:</strong> {sampleLesson.lessonGoals.competence}
-                </li>
-                <li>
-                  <strong>Phẩm chất:</strong> {sampleLesson.lessonGoals.quality}
-                </li>
-              </ul>
-            </details>
-          )}
 
           {syncNotice && (
             <p
@@ -965,35 +934,41 @@ export function VisualLearningStudio({
       </div>
 
       {/* Bố cục chính: Cột hẹp Mục lục (Desktop) / Nút Chọn hoạt động (Mobile) + Bàn thí nghiệm rộng */}
-      <div className={styles.workbenchLayout}>
-        <aside
-          className={styles.tocSidebar}
-          aria-label="Mục lục hoạt động trong bài"
-        >
-          <h2 className={styles.tocHeading}>Mục lục hoạt động</h2>
-          <TocPhaseGroups
-            sections={resolvedLesson.sections}
-            activeSectionId={activeSection.id}
-            completedIds={notebook.completedSectionIds}
-            onSelect={selectSection}
-          />
-          <div
-            style={{
-              padding: "12px 14px",
-              borderTop: "1px solid #e0e0e0",
-              background: "#fafafa",
-            }}
+      <div
+        className={`${styles.workbenchLayout} ${
+          labFocusMode ? styles.workbenchLayoutExpanded : ""
+        }`}
+      >
+        {!labFocusMode && (
+          <aside
+            className={styles.tocSidebar}
+            aria-label="Mục lục hoạt động trong bài"
           >
-            <a
-              href={`/learning/${sampleLesson.code}-worksheet.pdf`}
-              className={`${styles.cdsBtn} ${styles.cdsBtnSmall}`}
-              style={{ width: "100%" }}
+            <h2 className={styles.tocHeading}>Mục lục hoạt động</h2>
+            <TocPhaseGroups
+              sections={resolvedLesson.sections}
+              activeSectionId={activeSection.id}
+              completedIds={notebook.completedSectionIds}
+              onSelect={selectSection}
+            />
+            <div
+              style={{
+                padding: "12px 14px",
+                borderTop: "1px solid #e0e0e0",
+                background: "#fafafa",
+              }}
             >
-              <span>Phiếu học tập PDF ({sampleLesson.code})</span>
-              <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </aside>
+              <a
+                href={`/learning/${sampleLesson.code}-worksheet.pdf`}
+                className={`${styles.cdsBtn} ${styles.cdsBtnSmall}`}
+                style={{ width: "100%" }}
+              >
+                <span>Phiếu học tập PDF ({sampleLesson.code})</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </aside>
+        )}
 
         {/* Thanh Chọn hoạt động trên điện thoại: luôn hiển thị rõ tên pha + tên hoạt động hiện tại */}
         <div className={styles.mobileTocBar}>
@@ -1068,102 +1043,87 @@ export function VisualLearningStudio({
                     </div>
                   </div>
 
-                  {showTeacherControls && (
-                    <section
-                      aria-label={`Hướng dẫn sư phạm mục ${sec.shortTocTitle}`}
-                      data-testid={`teacher-guide-${sec.id}`}
-                      style={{
-                        marginTop: "14px",
-                        border: "1px solid #d2a106",
-                        borderLeft: "4px solid #8e6a00",
-                        background: "#fffdf5",
-                        padding: "14px 16px",
-                      }}
-                    >
-                      <div
+                  {showTeacherControls &&
+                    (sec.teacherGuide ? (
+                      <section
+                        aria-label={`Hướng dẫn sư phạm mục ${sec.shortTocTitle}`}
+                        data-testid={`teacher-guide-${sec.id}`}
                         style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "baseline",
-                          flexWrap: "wrap",
-                          gap: "8px",
-                          marginBottom: "10px",
+                          marginTop: "14px",
+                          border: "1px solid #d2a106",
+                          borderLeft: "4px solid #8e6a00",
+                          background: "#fffdf5",
+                          padding: "12px 14px",
                         }}
                       >
-                        <strong style={{ fontSize: "14px", color: "#5e4600" }}>
-                          Bảng hướng dẫn sư phạm cho Giáo viên · {sec.shortTocTitle}
-                        </strong>
-                        <span
+                        <div
                           style={{
-                            fontSize: "12.5px",
-                            fontWeight: 700,
-                            padding: "2px 8px",
-                            background: "#fcf4d6",
-                            border: "1px solid #f1c21b",
-                            color: "#5e4600",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "baseline",
+                            flexWrap: "wrap",
+                            gap: "8px",
+                            marginBottom: "8px",
                           }}
                         >
-                          Thời lượng dự kiến: {sec.minutes} phút ({secPhaseMeta.shortLabel})
-                        </span>
-                      </div>
-
-                      <div className={styles.tableScroll} style={{ margin: 0 }}>
-                        <table className={styles.cdsTable}>
-                          <tbody>
-                            <tr>
-                              <th scope="row" style={{ width: "220px" }}>
-                                Mục tiêu cần đạt
-                              </th>
-                              <td>{sec.teacherGuide.learningObjective}</td>
-                            </tr>
-                            <tr>
-                              <th scope="row">Thời lượng dự kiến</th>
-                              <td>
-                                <strong>{sec.minutes} phút</strong> — thuộc{" "}
-                                {secPhaseMeta.fullLabel} ({sec.sgkPages}).
-                              </td>
-                            </tr>
-                            <tr>
-                              <th scope="row">Phương án chiếu dạy</th>
-                              <td>
-                                <div>{sec.teacherGuide.projectorStrategy}</div>
-                                {sec.teacherTip && (
-                                  <div style={{ marginTop: "4px", color: "#525252" }}>
-                                    <em>Lưu ý điều phối nhanh:</em> {sec.teacherTip}
-                                  </div>
-                                )}
-                              </td>
-                            </tr>
-                            <tr>
-                              <th scope="row">Một hiểu nhầm thường gặp &amp; cách gỡ</th>
-                              <td>{sec.teacherGuide.commonMisconceptions}</td>
-                            </tr>
-                            <tr>
-                              <th scope="row">Câu hỏi gợi mở</th>
-                              <td>
-                                <ul style={{ margin: 0, paddingLeft: "18px" }}>
-                                  {sec.teacherGuide.openQuestions.map((q) => (
-                                    <li key={q}>{q}</li>
-                                  ))}
-                                </ul>
-                              </td>
-                            </tr>
-                            <tr>
-                              <th scope="row">Phương án dự phòng khi chưa có video</th>
-                              <td>{sec.teacherGuide.noVideoFallback}</td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </section>
-                  )}
+                          <strong style={{ fontSize: "13.5px", color: "#5e4600" }}>
+                            Hướng dẫn sư phạm Giáo viên · {sec.shortTocTitle}
+                          </strong>
+                          <span style={{ fontSize: "12px", fontWeight: 700, color: "#5e4600" }}>
+                            {sec.minutes} phút · {secPhaseMeta.shortLabel}
+                          </span>
+                        </div>
+                        <div className={styles.tableScroll} style={{ margin: 0 }}>
+                          <table className={styles.cdsTable}>
+                            <tbody>
+                              <tr>
+                                <th scope="row" style={{ width: "200px" }}>Mục tiêu cần đạt</th>
+                                <td>{sec.teacherGuide.learningObjective}</td>
+                              </tr>
+                              <tr>
+                                <th scope="row">Phương án tổ chức</th>
+                                <td>
+                                  <div>{sec.teacherGuide.projectorStrategy}</div>
+                                  {sec.teacherTip && (
+                                    <div style={{ marginTop: "4px", color: "#525252" }}>
+                                      <em>Lưu ý:</em> {sec.teacherTip}
+                                    </div>
+                                  )}
+                                </td>
+                              </tr>
+                              <tr>
+                                <th scope="row">Hiểu nhầm cần gỡ</th>
+                                <td>{sec.teacherGuide.commonMisconceptions}</td>
+                              </tr>
+                              <tr>
+                                <th scope="row">Tiêu chí hoàn thành</th>
+                                <td>{sec.teacherGuide.completionCriteriaNote}</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+                    ) : (
+                      <p
+                        style={{
+                          margin: "10px 0 0",
+                          padding: "8px 12px",
+                          background: "#fcf4d6",
+                          borderLeft: "3px solid #8e6a00",
+                          fontSize: "13px",
+                          lineHeight: 1.5,
+                        }}
+                      >
+                        <strong>Gợi ý tổ chức cho giáo viên:</strong>{" "}
+                        {sec.teacherTip}
+                      </p>
+                    ))}
                 </header>
 
                 <Chapter4SectionBody
                   lessonCode={sampleLesson.code}
                   section={sec}
                   notebook={notebook}
-                  showTeacherSolutions={showTeacherControls}
                   onSavePreClassPrediction={handleSavePreClassPrediction}
                   onPatchNotebook={handlePatchNotebook}
                   onMarkSectionComplete={handleMarkSectionComplete}

@@ -170,7 +170,7 @@ export default function GioiThieuPage() {
                 Mở Phòng thí nghiệm 3D ({activeTab}) →
               </Link>
               <Link
-                href="/demo-lesson"
+                href="/hoc-lieu/lop-hoc-dao-nguoc"
                 className="btn"
                 style={{
                   padding: "8px 14px",

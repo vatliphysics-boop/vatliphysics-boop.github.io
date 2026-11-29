@@ -16,21 +16,23 @@ export interface ShowcaseVideo {
 export const SHOWCASE_VIDEOS: ShowcaseVideo[] = [
   {
     id: "chemical-bonds",
-    src: "/videos/nuclear-lessons-v2/b21.mp4",
+    src: "/videos/5-types-chemical-bonds.mp4",
     title: "5 loại liên kết hóa học",
     description:
       "Mô phỏng 3D trực quan 5 loại liên kết hóa học: Ionic, Covalent, Metallic, Hydrogen và Van der Waals. Xem cách các nguyên tử tương tác và hình thành liên kết.",
     tags: ["Liên kết hóa học", "Mô phỏng 3D", "Nguyên tử"],
-    
+    sourceUrl:
+      "https://www.facebook.com/share/r/19vq4BxL3U/?mibextid=WC7FNe",
   },
   {
     id: "atomic-model",
-    src: "/videos/nuclear-lessons-v2/b23.mp4",
+    src: "/videos/evolution-atomic-model.mp4",
     title: "Lịch sử mô hình nguyên tử",
     description:
       "Hành trình phát triển mô hình nguyên tử từ 400 TCN đến 1932: Democritus → Dalton → Thomson → Rutherford → Bohr → Schrödinger → Chadwick.",
     tags: ["Mô hình nguyên tử", "Lịch sử Vật lí", "Infographic"],
-    
+    sourceUrl:
+      "https://www.facebook.com/share/r/1HrzDMjD6n/?mibextid=KsPBc6",
   },
 ];
 

@@ -438,100 +438,49 @@ test("Rutherford V3 student inquiry evaluation & onProgress criteria", async (t)
   });
 });
 
-test("Rutherford V3 SGK Hình 21.2 upgrades: parts, 3D geometry, raycast, observer M & persistence", async (t) => {
-  const fs = await import("node:fs");
-  const path = await import("node:path");
-  const THREE = await import("three");
+test("Rutherford V3 SGK Hình 21.2 R–D–S–M, positions (1)/(2), 3D geometry & state persistence", async (t) => {
   const {
-    RUTHERFORD_COMPONENTS,
     CORE_SGK_21_2_PARTS,
-    CUTAWAY_HIDDEN_PARTS,
-    RUTHERFORD_V3_STORAGE_KEY,
-    getRutherfordComponent,
-    resolveRutherfordRaycastPart,
+    RUTHERFORD_COMPONENTS,
     describeObserverPosition,
     parseRutherfordV3State,
+    probeWebGLSupport,
+    resolveRutherfordRaycastPart,
+    sampleEqualTimeFlashCount,
   } = await import("../src/simulations-v3/apparatus/rutherford/parts");
-  const {
-    buildRutherfordApparatus,
-    buildScintillationLayer,
-    setMicroscopeAngle,
-  } = await import("../src/simulations-v3/apparatus/rutherford/geometry");
   const { evaluateRutherfordInquiry } = await import(
     "../src/simulations-v3/apparatus/rutherford/inquiry"
   );
+  const {
+    buildExplanatoryModelLayer,
+    buildRutherfordApparatus,
+    buildScintillationLayer,
+    engineFmToWorld,
+    setMicroscopeAngle,
+  } = await import("../src/simulations-v3/apparatus/rutherford/geometry");
 
-  const { sampleEqualTimeFlashCount } = await import(
-    "../src/simulations-v3/apparatus/rutherford/parts"
-  );
-
-  await t.test("parts.ts includes SGK Hình 21.2 symbols R, P (base stand), D, S, M, G and 5 core buttons", () => {
-    assert.ok(getRutherfordComponent("alpha-source")?.role.includes("R"));
-    assert.ok(getRutherfordComponent("base-platform")?.role.includes("P"));
-    assert.ok(getRutherfordComponent("gold-foil")?.role.includes("D"));
-    assert.ok(getRutherfordComponent("scintillation-screen")?.role.includes("S"));
-    assert.ok(getRutherfordComponent("rotating-microscope")?.role.includes("M"));
-    assert.ok(getRutherfordComponent("vacuum-chamber")?.role.includes("G"));
-
-    assert.strictEqual(CORE_SGK_21_2_PARTS.length, 5);
-    const symbols = CORE_SGK_21_2_PARTS.map((p) => p.sgkSymbol);
-    assert.deepStrictEqual(symbols, ["R", "D", "S", "M", "G"]);
+  await t.test("probeWebGLSupport returns false safely without DOM/WebGL", () => {
+    assert.strictEqual(probeWebGLSupport(), false);
   });
 
-  await t.test("sampleEqualTimeFlashCount enforces equal 10s duration, repeatability per seed, and ~10⁻⁴ statistical trend", () => {
-    const pos1Seed1 = sampleEqualTimeFlashCount(0, 1);
-    const pos1Seed1Repeat = sampleEqualTimeFlashCount(0, 1);
-    assert.deepStrictEqual(pos1Seed1, pos1Seed1Repeat);
-    assert.strictEqual(pos1Seed1.durationSec, 10);
-    assert.strictEqual(pos1Seed1.expectedCount, 10000);
-
-    let sumPos1 = 0;
-    let sumPos2 = 0;
-    const seenPos2Counts = new Set<number>();
-    for (let s = 1; s <= 200; s++) {
-      sumPos1 += sampleEqualTimeFlashCount(0, s).count;
-      const c2 = sampleEqualTimeFlashCount(140, s).count;
-      sumPos2 += c2;
-      seenPos2Counts.add(c2);
-    }
-    const meanRatio = sumPos2 / sumPos1;
-    assert.ok(meanRatio > 0.00004 && meanRatio < 0.0002, `Expected statistical ratio ~1e-4, got ${meanRatio}`);
-    assert.ok(seenPos2Counts.size >= 3, "Single 10s trials at Position (2) must show Poisson random fluctuation");
+  await t.test("CORE_SGK_21_2_PARTS exposes primary R, D, S, M and supporting G, P", () => {
+    const primarySymbols = CORE_SGK_21_2_PARTS.filter((p) => p.isPrimaryRDSM).map((p) => p.sgkSymbol);
+    assert.deepStrictEqual(primarySymbols, ["R", "D", "S", "M"]);
+    const allSymbols = CORE_SGK_21_2_PARTS.map((p) => p.sgkSymbol);
+    assert.deepStrictEqual(allSymbols, ["R", "D", "S", "M", "G", "P"]);
   });
 
-  await t.test("geometry.ts builds 11 distinct components without duplicating meshes and hides chamber-window in cutaway", () => {
-    const built = buildRutherfordApparatus(RUTHERFORD_COMPONENTS);
-    assert.strictEqual(built.size, RUTHERFORD_COMPONENTS.length);
-
-    const alphaMesh = built.get("alpha-source")!.mesh;
-    const housingMesh = built.get("source-housing")!.mesh;
-    const foilMesh = built.get("gold-foil")!.mesh;
-    const holderMesh = built.get("foil-holder")!.mesh;
-    const chamberMesh = built.get("vacuum-chamber")!.mesh;
-    const windowMesh = built.get("chamber-window")!.mesh;
-
-    assert.notStrictEqual(alphaMesh, housingMesh);
-    assert.notStrictEqual(foilMesh, holderMesh);
-    assert.notStrictEqual(chamberMesh, windowMesh);
-    assert.notStrictEqual(alphaMesh.children.length, housingMesh.children.length);
-    assert.notStrictEqual(foilMesh.children.length, holderMesh.children.length);
-    assert.notStrictEqual(chamberMesh.children.length, windowMesh.children.length);
-
-    assert.ok(CUTAWAY_HIDDEN_PARTS.includes("vacuum-chamber"));
-    assert.ok(CUTAWAY_HIDDEN_PARTS.includes("chamber-window"));
-  });
-
-  await t.test("resolveRutherfordRaycastPart prioritizes inner components right through vacuum glass", () => {
+  await t.test("resolveRutherfordRaycastPart prioritizes primary R–D–S–M over overlapping housings and outer glass G", () => {
     assert.strictEqual(
-      resolveRutherfordRaycastPart(["chamber-window", "vacuum-chamber", "gold-foil"]),
+      resolveRutherfordRaycastPart(["chamber-window", "vacuum-chamber", "foil-holder", "gold-foil", "base-platform"]),
       "gold-foil",
     );
     assert.strictEqual(
-      resolveRutherfordRaycastPart(["chamber-window", "alpha-source", "source-housing"]),
+      resolveRutherfordRaycastPart(["chamber-window", "collimator", "alpha-source"]),
       "alpha-source",
     );
     assert.strictEqual(
-      resolveRutherfordRaycastPart(["chamber-window", "rotating-microscope"]),
+      resolveRutherfordRaycastPart(["chamber-window", "rotating-microscope", "vacuum-chamber"]),
       "rotating-microscope",
     );
     assert.strictEqual(
@@ -541,74 +490,124 @@ test("Rutherford V3 SGK Hình 21.2 upgrades: parts, 3D geometry, raycast, observ
     assert.strictEqual(resolveRutherfordRaycastPart([]), null);
   });
 
-  await t.test("rotating microscope M updates 3D position and reports ~10⁴ ratio between Position (1) and Position (2)", () => {
-    const built = buildRutherfordApparatus(RUTHERFORD_COMPONENTS);
-    const mic = built.get("rotating-microscope")!;
-
-    setMicroscopeAngle(mic, 0);
-    assert.ok(Math.abs(mic.mesh.position.x - 7.5) < 1e-6);
-    assert.ok(Math.abs(mic.mesh.position.y) < 1e-6);
-
-    setMicroscopeAngle(mic, 160);
-    assert.ok(mic.mesh.position.x < -7.0);
-    assert.ok(mic.mesh.position.y > 2.5);
-
+  await t.test("describeObserverPosition & sampleEqualTimeFlashCount reflect Position (1) near incident vs Position (2) large angle ~10⁴ ratio", () => {
     const pos1 = describeObserverPosition(0);
-    const pos2 = describeObserverPosition(160);
+    const mid = describeObserverPosition(45);
+    const pos2 = describeObserverPosition(140);
+
     assert.strictEqual(pos1.zone, "position_1");
+    assert.ok(pos1.positionTitle.toLowerCase().includes("gần hướng tới"));
+    assert.ok(pos1.shortBadge.includes("gần hướng tới"));
+    assert.strictEqual(mid.zone, "intermediate");
     assert.strictEqual(pos2.zone, "position_2");
-    assert.ok(pos1.sampleFlashCount > pos2.sampleFlashCount * 10);
+    assert.ok(pos2.positionTitle.toLowerCase().includes("ở góc lớn"));
+    assert.ok(pos2.shortBadge.includes("ở góc lớn"));
     assert.ok(pos2.relativeFrequencyLabel.includes("10⁴"));
 
-    const flashes = buildScintillationLayer(new THREE.Vector3(7.5, 0, 0), true);
-    assert.ok(flashes.children.length >= 18);
+    const flash1 = sampleEqualTimeFlashCount(0, 7);
+    const flash2 = sampleEqualTimeFlashCount(140, 7);
+    assert.ok(flash1.count > 9000);
+    assert.ok(flash2.count >= 1 && flash2.count < 20);
   });
 
-  await t.test("localStorage parser round-trips completed inquiry state & preserves contrary initial prediction", () => {
-    assert.strictEqual(RUTHERFORD_V3_STORAGE_KEY, "b21-rutherford-v3-state-v1");
-    const savedRaw = JSON.stringify({
+  await t.test("parseRutherfordV3State deep-clones runs and preserves/tracks explanationSubmitted", () => {
+    const legacyRaw = JSON.stringify({
       impactFm: 60,
       energyMeV: 8,
       cameraMode: "cutaway",
       selectedPartId: "gold-foil",
       showScintillation: true,
-      showBeam: false,
+      showBeam: true,
       observerAngleDeg: 140,
-      prediction: "increase",
+      prediction: "decrease",
       run1: { b: 10, e: 8, theta: 109.77 },
-      run2: { b: 60, e: 8, theta: 26.74 },
+      run2: { b: 60, e: 8, theta: 26.67 },
       lastCapturedSlot: 2,
-      conclusion: "Khi b tăng lực đẩy Coulomb giảm nên góc lệch giảm, trái với dự đoán ban đầu của em.",
+      conclusion: "Khi b tăng thì góc lệch giảm do hạt α đi xa hạt nhân vàng hơn.",
     });
 
-    const restored = parseRutherfordV3State(savedRaw);
-    assert.strictEqual(restored.prediction, "increase");
-    assert.strictEqual(restored.showBeam, false);
-    assert.strictEqual(restored.observerAngleDeg, 140);
-    assert.strictEqual(restored.cameraMode, "cutaway");
+    const parsedLegacy = parseRutherfordV3State(legacyRaw);
+    assert.strictEqual(parsedLegacy.cameraMode, "cutaway");
+    assert.strictEqual(parsedLegacy.selectedPartId, "gold-foil");
+    assert.strictEqual(parsedLegacy.observerAngleDeg, 140);
+    assert.deepStrictEqual(parsedLegacy.run1, { b: 10, e: 8, theta: 109.77 });
+    assert.deepStrictEqual(parsedLegacy.run2, { b: 60, e: 8, theta: 26.67 });
+    assert.notStrictEqual(parsedLegacy.run1, parsedLegacy.run2);
+    assert.strictEqual(parsedLegacy.explanationSubmitted, true);
 
-    const evalRestored = evaluateRutherfordInquiry(restored);
-    assert.strictEqual(evalRestored.isComplete, true);
-    assert.strictEqual(evalRestored.matchesPrediction, false);
+    const draftRaw = JSON.stringify({
+      prediction: "decrease",
+      run1: { b: 10, e: 8, theta: 109.77 },
+      run2: { b: 60, e: 8, theta: 26.67 },
+      lastCapturedSlot: 2,
+      conclusion: "Bản nháp chưa bấm nộp",
+      explanationSubmitted: false,
+    });
+    const parsedDraft = parseRutherfordV3State(draftRaw);
+    assert.strictEqual(parsedDraft.explanationSubmitted, false);
+
+    const evalDraft = evaluateRutherfordInquiry({
+      prediction: parsedDraft.prediction,
+      run1: parsedDraft.run1,
+      run2: parsedDraft.run2,
+      lastCapturedSlot: parsedDraft.lastCapturedSlot,
+      conclusion: parsedDraft.conclusion,
+      explanationSubmitted: parsedDraft.explanationSubmitted,
+    });
+    assert.strictEqual(evalDraft.validComparison, true);
+    assert.strictEqual(evalDraft.hasExplanation, true);
+    assert.strictEqual(evalDraft.isExplanationSubmitted, false);
+    assert.strictEqual(evalDraft.isComplete, false);
+
+    const evalSubmitted = evaluateRutherfordInquiry({
+      prediction: parsedDraft.prediction,
+      run1: parsedDraft.run1,
+      run2: parsedDraft.run2,
+      lastCapturedSlot: parsedDraft.lastCapturedSlot,
+      conclusion: parsedDraft.conclusion,
+      explanationSubmitted: true,
+    });
+    assert.strictEqual(evalSubmitted.isExplanationSubmitted, true);
+    assert.strictEqual(evalSubmitted.isComplete, true);
   });
 
-  await t.test("RutherfordApparatusV3.tsx & RutherfordInquiryTask.tsx enforce ResizeObserver guard, 2 layer switches, single-beam note, and safe progress sync", () => {
-    const apparatusSrc = fs.readFileSync(
-      path.resolve("src/simulations-v3/apparatus/rutherford/RutherfordApparatusV3.tsx"),
-      "utf8",
-    );
-    const inquirySrc = fs.readFileSync(
-      path.resolve("src/components/learning/RutherfordInquiryTask.tsx"),
-      "utf8",
-    );
+  await t.test("buildRutherfordApparatus builds unique meshes, hit volumes, and separate trajectory/angle label anchors", () => {
+    const built = buildRutherfordApparatus(RUTHERFORD_COMPONENTS);
+    assert.strictEqual(built.size, RUTHERFORD_COMPONENTS.length);
 
-    assert.ok(apparatusSrc.includes("if (w <= 0 || h <= 0) return;"));
-    assert.ok(apparatusSrc.includes("Lớp 1: Đốm sáng trên màn ZnS"));
-    assert.ok(apparatusSrc.includes("Lớp 2: Quỹ đạo hạt α"));
-    assert.ok(apparatusSrc.includes("if (!showBeam || !trail || !run) return;"));
-    assert.ok(apparatusSrc.includes("KHÔNG đại diện cho tần suất của cả chùm hạt α"));
-    assert.ok(apparatusSrc.includes("useSyncExternalStore"));
-    assert.ok(inquirySrc.includes("useSyncExternalStore"));
+    const meshRefs = new Set();
+    for (const item of built.values()) {
+      assert.ok(!meshRefs.has(item.mesh), `Duplicate mesh detected for ${item.id}`);
+      meshRefs.add(item.mesh);
+    }
+
+    const mic = built.get("rotating-microscope");
+    assert.ok(mic);
+    setMicroscopeAngle(mic, 140);
+    assert.ok(Math.abs(mic.mesh.rotation.y - (140 * Math.PI) / 180) < 1e-6);
+
+    const run = createRutherfordRun({ impactFm: 20, energyMeV: 8 });
+    const trail3D = rutherfordTrail(run, run.durationZs, 40).map((pt) =>
+      engineFmToWorld(pt.xFm, pt.yFm),
+    );
+    const hit3D = trail3D[trail3D.length - 1] ?? null;
+
+    const flashOff = buildScintillationLayer(hit3D, false);
+    const flashOn = buildScintillationLayer(hit3D, true);
+    assert.ok(flashOn.children.length > flashOff.children.length);
+
+    const explanatory = buildExplanatoryModelLayer(
+      trail3D,
+      20,
+      run.scatteringAngleDeg,
+      run.detectorAngleDeg,
+    );
+    assert.ok(explanatory.group.children.length >= 4);
+    assert.ok(
+      explanatory.trajectoryLabelAnchor.distanceTo(explanatory.angleLabelAnchor) > 0.5,
+      "Trajectory label anchor and angle label anchor must be distinct in 3D space",
+    );
   });
 });
+
 

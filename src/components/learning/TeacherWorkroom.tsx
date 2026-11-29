@@ -1,5 +1,5 @@
 "use client";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { BookQuestionBank } from "./BookQuestionBank";
 import { TeacherWorksheetStudio } from "./TeacherWorksheetStudio";
 import { TeacherPreparationWizard } from "./TeacherPreparationWizard";
@@ -10,6 +10,25 @@ const TeacherAIWorkspace = lazy(() =>
 import authoredQuestions from "@/data/unified-question-bank.json";
 import type { MaterialItem } from "@/lib/material-bank";
 import { validateUnifiedQuestion, type UnifiedQuestion } from "@/lib/unified-question-bank";
+
+function loadInitialStaticBank(): UnifiedQuestion[] {
+  let edits: Record<string, UnifiedQuestion> = {};
+  if (typeof window !== "undefined") {
+    try {
+      edits = JSON.parse(window.localStorage.getItem("unified-question-bank-edits-v1") || "{}");
+    } catch {}
+  }
+  const base = authoredQuestions as unknown as UnifiedQuestion[];
+  return base.map((q) => {
+    const edit = edits[q.id];
+    if (edit && JSON.stringify(edit.source) === JSON.stringify(q.source)) {
+      try {
+        return validateUnifiedQuestion(edit);
+      } catch {}
+    }
+    return q;
+  });
+}
 
 export function TeacherWorkroom({
   teacherId,
@@ -24,29 +43,10 @@ export function TeacherWorkroom({
   const [aiReady] = useState(false);
   const [aiOpen, setAIOpen] = useState(false);
   const [bankView, setBankView] = useState({ key: 0, matrix: false });
-  const [bank, setBank] = useState<UnifiedQuestion[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [bank, setBank] = useState<UnifiedQuestion[]>(loadInitialStaticBank);
+  const [loaded] = useState(true);
   const [sourceNotice, setSourceNotice] = useState("");
   const [loadError] = useState("");
-
-  useEffect(() => {
-    let edits: Record<string, UnifiedQuestion> = {};
-    try {
-      edits = JSON.parse(localStorage.getItem("unified-question-bank-edits-v1") || "{}");
-    } catch {}
-    const base = authoredQuestions as unknown as UnifiedQuestion[];
-    const questions = base.map((q) => {
-      const edit = edits[q.id];
-      if (edit && JSON.stringify(edit.source) === JSON.stringify(q.source)) {
-        try {
-          return validateUnifiedQuestion(edit);
-        } catch {}
-      }
-      return q;
-    });
-    setBank(questions);
-    setLoaded(true);
-  }, []);
 
   function updateQuestion(question: UnifiedQuestion) {
     validateUnifiedQuestion(question);

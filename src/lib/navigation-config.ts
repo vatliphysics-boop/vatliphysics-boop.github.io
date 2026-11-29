@@ -1,28 +1,6 @@
 /**
  * Cấu hình điều hướng website — mô hình 3 giai đoạn (Flipped Classroom)
- *
- * CHẶNG 1: TÁI THIẾT MENU.
- * - Mỗi mục menu phải trỏ tới một route có thật, HOẶC được đánh dấu
- *   `status: "planned"` để giao diện hiển thị nhãn "Đang xây dựng".
- * - Không tạo URL chứa tham số mà trang đích không xử lý.
- *
- * Route hiện có (đã kiểm tra):
- *   /hoc-lieu                       — kho học liệu công khai
- *   /hoc-lieu/phong-hat-nhan        — thí nghiệm 3D + video (có ?bai=B21..B25)
- *   /hoc-lieu/truc-quan             — phòng trực quan, mô phỏng 3D (có ?bai=)
- *   /hoc-lieu/thi-nghiem-ban-ra     — thí nghiệm bán rã, xử lý số liệu
- *   /hoc-lieu/lop-hoc-dao-nguoc     — hướng dẫn ba giai đoạn
- *   /hoc-lieu/ai                    — trợ lí học tập AI
- *   /hoc-lieu/chuong-trinh          — chương trình Vật lí 12
- *   /hoc-lieu/soan-ke-hoach         — soạn kế hoạch dạy học
- *   /hoc-lieu/ai-giao-vien          — studio công cụ giáo viên
- *   /demo-lesson                    — bài mẫu đủ 3 giai đoạn (có infographic
- *                                     lịch sử, bản đồ tư duy, trò chơi ôn tập)
- *   /gioi-thieu                     — giới thiệu dự án (có lịch sử nhà khoa học)
- *
- * Kho học liệu (/hoc-lieu và các trang materials) chỉ lọc theo
- * `type` | `bai` | `q` | `page`. KHÔNG có bộ lọc `phase`, nên menu
- * không dùng tham số `?phase=`.
+ * Toàn bộ liên kết trỏ tới các route chính thức đang hoạt động (không trỏ về route nháp hay v1/v2 cũ).
  */
 
 export type NavigationLinkStatus = "available" | "planned";
@@ -31,7 +9,6 @@ export interface NavigationLink {
   href: string;
   label: string;
   description?: string;
-  /** "planned" → giao diện hiện nhãn "Đang xây dựng" và không cho điều hướng. */
   status?: NavigationLinkStatus;
 }
 
@@ -43,7 +20,6 @@ export interface NavigationGroup {
   links: NavigationLink[];
 }
 
-/** Lối vào trung tâm, độc lập với ba giai đoạn. */
 export const MATERIALS_HUB_LINK: NavigationLink = {
   href: "/hoc-lieu",
   label: "Kho học liệu",
@@ -59,31 +35,31 @@ export const PHASE_1_BEFORE_CLASS: NavigationGroup = {
   description: "Chuẩn bị kiến thức tại nhà",
   links: [
     {
-      href: "/hoc-lieu/phong-hat-nhan",
+      href: "/truoc-gio-hoc/video-hoat-hinh",
       label: "Video hoạt hình khoa học ngắn",
       description: "Mô hình hạt nhân 3D và video minh họa B21–B25",
       status: "available",
     },
     {
       href: "/hoc-lieu/truc-quan",
-      label: "Mô phỏng tương tác trực tuyến",
-      description: "Phòng trực quan, mô phỏng 3D từng bài",
+      label: "Bàn thí nghiệm thực nghiệm 3D",
+      description: "Hệ thiết bị thực nghiệm V3 từng bài B21–B25",
       status: "available",
     },
     {
-      href: "/demo-lesson?giai-doan=1",
+      href: "/truoc-gio-hoc/infographic-lich-su",
       label: "Infographic tương tác & Sơ đồ lịch sử",
       description: "Dòng thời gian và chân dung nhà khoa học",
       status: "available",
     },
     {
-      href: "/hoc-lieu?type=document",
+      href: "/truoc-gio-hoc/phieu-hoc-tap",
       label: "Phiếu học tập số",
-      description: "PDF và tài liệu chuẩn bị",
+      description: "PDF và tài liệu chuẩn bị trước giờ",
       status: "available",
     },
     {
-      href: "/hoc-lieu?type=lecture_video",
+      href: "/truoc-gio-hoc/video-bai-giang",
       label: "Video từng bài giảng",
       description: "Bài giảng ghi hình theo từng bài",
       status: "available",
@@ -99,28 +75,28 @@ export const PHASE_2_IN_CLASS: NavigationGroup = {
   description: "Hoạt động trên lớp",
   links: [
     {
-      href: "/hoc-lieu/thi-nghiem-ban-ra",
+      href: "/trong-gio-hoc/xu-ly-du-lieu",
       label: "Dữ liệu thí nghiệm ảo & xử lý số liệu",
       description: "Đo đạc, dựng bảng số liệu, rút ra quy luật",
       status: "available",
     },
     {
-      href: "/demo-lesson?giai-doan=2#mindmap",
+      href: "/trong-gio-hoc/so-do-tu-duy",
       label: "Bản đồ tư duy cộng tác nhóm",
       description: "Cùng dựng sơ đồ trên một thiết bị",
       status: "available",
     },
     {
-      href: "/demo-lesson?giai-doan=2#roleplay",
+      href: "/trong-gio-hoc/tinh-huong-dong-vai",
       label: "Trò chơi đóng vai & tình huống giả định",
       description: "Tình huống ứng dụng trong thực tiễn",
       status: "available",
     },
     {
-      href: "/demo-lesson?giai-doan=2",
-      label: "Trò chơi ôn tập cạnh tranh",
-      description: "Chưa có chế độ thi đấu riêng; hiện chỉ có bài luyện tập nhanh trong bài mẫu",
-      status: "planned",
+      href: "/trong-gio-hoc/tro-choi-on-tap",
+      label: "Trò chơi ôn tập nhóm",
+      description: "Ôn tập kiến thức nhanh trên lớp",
+      status: "available",
     },
   ],
 };
@@ -133,22 +109,22 @@ export const PHASE_3_AFTER_CLASS: NavigationGroup = {
   description: "Ôn tập và vận dụng",
   links: [
     {
-      href: "/hoc-lieu?type=assessment",
+      href: "/sau-gio-hoc/on-tap-tu-kiem-tra",
       label: "Ôn tập & tự kiểm tra",
-      description: "Đề kiểm tra và trắc nghiệm",
+      description: "Đề kiểm tra và trắc nghiệm tự chấm",
       status: "available",
     },
     {
-      href: "/demo-lesson?giai-doan=3",
+      href: "/sau-gio-hoc/phan-hoi-tu-dieu-chinh",
       label: "Phản hồi & tự điều chỉnh",
-      description: "Tự đánh giá năng lực tự học và viết phản tư (bài mẫu)",
+      description: "Tự đánh giá năng lực tự học và viết phản tư",
       status: "available",
     },
     {
-      href: "/hoc-lieu/truc-quan",
+      href: "/sau-gio-hoc/van-dung-mo-rong",
       label: "Vận dụng & mở rộng",
-      description: "Chưa có hoạt động vận dụng riêng; hiện mở phòng trực quan",
-      status: "planned",
+      description: "Khám phá ứng dụng thực tiễn Vật lí hạt nhân",
+      status: "available",
     },
   ],
 };
@@ -167,13 +143,13 @@ export const STUDENT_TOOLS: NavigationGroup = {
       status: "available",
     },
     {
-      href: "/demo-lesson",
-      label: "Bài học mẫu tương tác",
-      description: "Trải nghiệm đầy đủ một bài",
+      href: "/hoc-lieu/truc-quan?bai=B21",
+      label: "Bài học thực nghiệm 3 pha",
+      description: "Trải nghiệm trọn vẹn tiến trình B21–B25",
       status: "available",
     },
     {
-      href: "/hoc-lieu/ai",
+      href: "/hoc-lieu/ai-giao-vien?che-do=hoc-sinh",
       label: "Trợ lí học tập AI",
       description: "Hỏi đáp về Vật lí hạt nhân",
       status: "available",
@@ -202,8 +178,8 @@ export const TEACHER_TOOLS: NavigationGroup = {
     },
     {
       href: "/hoc-lieu/ai-giao-vien",
-      label: "Công cụ giáo viên",
-      description: "Studio soạn học liệu và đánh giá",
+      label: "Công cụ giáo viên & Ngân hàng đề",
+      description: "Studio soạn học liệu, đề thi và đánh giá",
       status: "available",
     },
   ],
@@ -225,27 +201,20 @@ export const PROJECT_INFO: NavigationGroup = {
   ],
 };
 
-/** Toàn bộ nhóm cho menu "Công cụ". */
 export const PUBLIC_TOOL_GROUPS: NavigationGroup[] = [
   STUDENT_TOOLS,
   TEACHER_TOOLS,
   PROJECT_INFO,
 ];
 
-/** Ba giai đoạn, dùng cho menu công khai và trang tổng quan. */
 export const LEARNING_PHASE_GROUPS: NavigationGroup[] = [
   PHASE_1_BEFORE_CLASS,
   PHASE_2_IN_CLASS,
   PHASE_3_AFTER_CLASS,
 ];
 
-/** Phẳng hoá mọi link công cụ/lộ trình (để xác định mục đang mở). */
 export const PUBLIC_TOOL_LINKS = PUBLIC_TOOL_GROUPS.flatMap((g) => g.links);
 export const LEARNING_PATH_LINKS = LEARNING_PHASE_GROUPS.flatMap((g) => g.links);
-
-/* ------------------------------------------------------------------ */
-/* Portal (giáo viên / học sinh đã đăng nhập)                          */
-/* ------------------------------------------------------------------ */
 
 export interface PortalNavItem {
   section: string;
@@ -294,10 +263,6 @@ export const STUDENT_NAVIGATION: PortalNavItem[] = [
   { section: "tutor", label: "Trợ lí học tập AI", href: "/student/ai" },
 ];
 
-/**
- * Submenu cho mục "Học liệu 3 giai đoạn" trong portal.
- * Kho học liệu của portal chỉ lọc theo `type` — xem ghi chú đầu tệp.
- */
 export const TEACHER_MATERIALS_SUBMENU: NavigationLink[] = [
   { href: "/teacher/materials", label: "Tất cả học liệu", status: "available" },
   {

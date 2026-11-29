@@ -97,6 +97,7 @@ export const SGK_B21_MASS_CONSTANTS = {
   amuKg: "1,66054 × 10⁻²⁷ kg",
 } as const;
 
+/** Đủ 8 dòng Bảng 21.1 — Kích thước của một số hạt nhân (SGK Vật lí 12 Kết nối tri thức, tr. 94) */
 export const SGK_TABLE_21_1: readonly SgkTable21Row[] = [
   { elementName: "Hydrogen", symbol: "H", z: 1, massNumberA: 1, atomicRadius10m10: "1,2", nuclearRadius10m15: "0,9", formulaRadius10m15: "1,2" },
   { elementName: "Helium", symbol: "He", z: 2, massNumberA: 4, atomicRadius10m10: "1,4", nuclearRadius10m15: "1,7", formulaRadius10m15: "1,9" },
@@ -106,32 +107,6 @@ export const SGK_TABLE_21_1: readonly SgkTable21Row[] = [
   { elementName: "Cadimium", symbol: "Cd", z: 48, massNumberA: 114, atomicRadius10m10: "1,6", nuclearRadius10m15: "4,6", formulaRadius10m15: "5,8" },
   { elementName: "Vàng", symbol: "Au", z: 79, massNumberA: 197, atomicRadius10m10: "1,7", nuclearRadius10m15: "5,4", formulaRadius10m15: "7,0" },
   { elementName: "Uranium", symbol: "U", z: 92, massNumberA: 238, atomicRadius10m10: "1,9", nuclearRadius10m15: "5,9", formulaRadius10m15: "7,4" },
-] as const;
-
-export interface SgkTable23GeigerRow {
-  readonly windowSeconds: string;
-  readonly counts: number;
-}
-
-/** Bảng 23.1 SGK Vật lí 12 KNTT tr. 105 — Số xung đếm được trong 6 khoảng 5 giây liên tiếp (tổng 10 xung / 30 s) */
-export const SGK_TABLE_23_1: readonly SgkTable23GeigerRow[] = [
-  { windowSeconds: "0 – 5", counts: 1 },
-  { windowSeconds: "5 – 10", counts: 3 },
-  { windowSeconds: "10 – 15", counts: 2 },
-  { windowSeconds: "15 – 20", counts: 0 },
-  { windowSeconds: "20 – 25", counts: 3 },
-  { windowSeconds: "25 – 30", counts: 1 },
-] as const;
-
-/** Bảng 23.2 SGK Vật lí 12 KNTT tr. 108 — Chu kì bán rã của một số đồng vị phóng xạ (đủ 7 đồng vị gốc SGK) */
-export const SGK_TABLE_23_2_SAMPLES = [
-  { sym: "C", a: 14, z: 6, name: "Carbon", halfLife: "5,7·10³ năm", radiation: "β⁻ (định tuổi cổ vật · tr. 109–110)" },
-  { sym: "I", a: 131, z: 53, name: "Iodine", halfLife: "8,0 ngày", radiation: "β⁻, γ (y học hạt nhân tuyến giáp)" },
-  { sym: "O", a: 15, z: 8, name: "Oxygen", halfLife: "1,2·10² giây", radiation: "β⁺ (câu hỏi ? tr. 108: sau 244 s phân rã 75%)" },
-  { sym: "Po", a: 210, z: 84, name: "Polonium", halfLife: "1,4·10² ngày", radiation: "α (nguồn hạt α thực nghiệm)" },
-  { sym: "Ra", a: 226, z: 88, name: "Radium", halfLife: "1,6·10³ năm", radiation: "α, γ (1 g ²²⁶₈₈Ra có H ≈ 1 Ci = 3,7·10¹⁰ Bq)" },
-  { sym: "Rn", a: 219, z: 86, name: "Radon", halfLife: "4,0 giây", radiation: "α (khí hiếm phóng xạ tự nhiên)" },
-  { sym: "U", a: 235, z: 92, name: "Uranium", halfLife: "7,0·10⁸ năm", radiation: "α (nhiên liệu phân hạch hạt nhân)" },
 ] as const;
 
 export interface Chapter4SectionSpec {
@@ -150,19 +125,11 @@ export interface Chapter4SectionSpec {
   readonly activityKey?: CanonicalActivityKey;
   /** Gợi ý tổ chức dành riêng cho giáo viên */
   readonly teacherTip: string;
-  /** Hướng dẫn sư phạm chi tiết cho Chế độ Giáo viên & đồng bộ Kế hoạch bài dạy */
-  readonly teacherGuide: SectionTeacherGuide;
+  /** Hướng dẫn sư phạm chi tiết cho Chế độ Giáo viên (tùy chọn) */
+  readonly teacherGuide?: SectionTeacherGuide;
   /** Liên kết Video Flow tùy chọn — chỉ hiển thị nút phát khi có URL thật */
   readonly flowVideoUrl?: string;
 }
-
-type RawChapter4SectionSpec = Omit<Chapter4SectionSpec, "teacherGuide"> & {
-  readonly teacherGuide?: SectionTeacherGuide;
-};
-
-type RawChapter4LessonSpec = Omit<Chapter4LessonSpec, "sections"> & {
-  readonly sections: readonly RawChapter4SectionSpec[];
-};
 
 export interface Chapter4LessonSpec {
   readonly code: NuclearPhysicsLessonCode;
@@ -176,27 +143,7 @@ export interface Chapter4LessonSpec {
   readonly sections: readonly Chapter4SectionSpec[];
 }
 
-function buildDefaultTeacherGuide(section: RawChapter4SectionSpec): SectionTeacherGuide {
-  if (section.teacherGuide) return section.teacherGuide;
-  return {
-    learningObjective: section.phenomenonPrompt,
-    projectorStrategy: `${section.teacherTip} Trình chiếu sơ đồ hoặc bảng số liệu lên màn hình lớp và yêu cầu học sinh đối chiếu với SGK (${section.sgkPages}).`,
-    openQuestions: [
-      `Dấu hiệu thực nghiệm trực tiếp trong mục “${section.shortTocTitle}” là gì?`,
-      `Từ bằng chứng vừa ghi nhận, ta rút ra quy luật vật lí nào theo SGK (${section.sgkPages})?`,
-    ],
-    commonMisconceptions:
-      "Học sinh dễ nhầm giữa dấu hiệu quan sát thực nghiệm với mô hình giải thích hoặc quên kiểm tra đơn vị trước khi tính toán; cần yêu cầu chỉ rõ dữ kiện gốc trên hình/bảng.",
-    noVideoFallback: `Hoàn thành trọn vẹn mục học bằng sơ đồ trực quan, bảng dữ liệu SGK (${section.sgkPages}) và mô phỏng tương tác ngay trên trang mà không phụ thuộc video.`,
-    completionCriteriaNote: `Ghi nhận hoàn thành khi học sinh thực hiện trọn vẹn thao tác/câu hỏi kiểm tra và lưu bằng chứng: ${section.evidencePrompt}`,
-  };
-}
-
-export function getSectionTeacherGuide(section: Chapter4SectionSpec): SectionTeacherGuide {
-  return section.teacherGuide;
-}
-
-const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
+export const CHAPTER4_LESSONS: readonly Chapter4LessonSpec[] = [
   {
     code: "B21",
     number: 21,
@@ -205,14 +152,14 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
     guidingQuestion:
       "Từ những đốm sáng trên màn, làm sao biết nguyên tử có một hạt nhân rất nhỏ?",
     hubHighlight:
-      "Bộ thiết bị tán xạ hạt alpha Rutherford V3, đối chiếu 3 mô hình nguyên tử, cấu tạo hạt nhân Silic-28 và đồng vị Hydrogen.",
+      "Bộ thiết bị tán xạ hạt alpha Rutherford V3, đối chiếu 3 mô hình nguyên tử, cấu tạo hạt nhân Silic-28, đủ 8 dòng Bảng 21.1 và đồng vị Hydrogen.",
     lessonGoals: {
       knowledge:
-        "Trình bày được thí nghiệm tán xạ hạt alpha của Rutherford, rút ra mô hình nguyên tử có hạt nhân rất nhỏ mang điện dương ở tâm; nêu được cấu tạo hạt nhân từ proton và neutron (nucleon), đơn vị khối lượng nguyên tử amu, công thức gần đúng bán kính hạt nhân R = 1,2·10⁻¹⁵·A¹/³ (m), kí hiệu hạt nhân ᴬᶻX và khái niệm đồng vị (SGK Vật lí 12, tr. 91–95).",
+        "Trình bày được thí nghiệm tán xạ hạt alpha của Rutherford (Hình 21.2: R, D, S, M), rút ra mô hình hành tinh nguyên tử; nêu được cấu tạo hạt nhân từ proton và neutron (nucleon), đơn vị amu, công thức R = 1,2·10⁻¹⁵·A¹/³ (m), Bảng 21.1, kí hiệu hạt nhân ᴬᶻX và đồng vị (SGK Vật lí 12, tr. 91–95).",
       competence:
-        "Phân biệt được dấu hiệu quan sát thực nghiệm (đốm sáng trên màn huỳnh quang S) với đường quỹ đạo mô hình; tự chuẩn bị dự đoán có lí giải trước giờ học; đọc và xử lí được số liệu Bảng 21.1, giải thích sự khác biệt tỉ lệ phóng đại và vận dụng tính Z, N, R cho hạt nhân mới (²⁷₁₃Al).",
+        "Nhận diện được 4 bộ phận R–D–S–M và vị trí (1), (2); khóa dự đoán ban đầu trước giờ học; thực hiện hai lượt đo cùng E khác b trên Rutherford 3D để đối chiếu dự đoán; dựng ²⁸₁₄Si, đọc đủ 8 dòng Bảng 21.1 đúng đơn vị, khảo sát ¹H, ²H, ³H bằng N = A − Z và giải bài toán vận dụng ²⁷₁₃Al.",
       quality:
-        "Trung thực khi lưu giữ nguyên dự đoán ban đầu (kể cả khi dự đoán chưa khớp thực nghiệm) để đối chiếu khoa học trên lớp; cẩn trọng với đơn vị đo lường vi mô (10⁻¹⁰ m và 10⁻¹⁵ m).",
+        "Trung thực giữ nguyên dự đoán ban đầu để đối chiếu khoa học; cẩn trọng với đơn vị vi mô (10⁻¹⁰ m và 10⁻¹⁵ m).",
     },
     sections: [
       {
@@ -224,26 +171,26 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
         sgkPages: "tr. 91–92",
         minutes: 15,
         phenomenonPrompt:
-          "Đối chiếu mô hình nguyên tử ban đầu của Thomson (Hình 21.1) với cấu tạo bộ thí nghiệm tán xạ hạt α (Hình 21.2a–21.2b: nguồn R, lá vàng D, màn huỳnh quang S, kính hiển vi M ở vị trí (1) và (2)).",
+          "Tìm hiểu mô hình nguyên tử Thomson ở Hình 21.1 và nhận diện 4 bộ phận R–D–S–M cùng vị trí (1), (2) trên bộ thí nghiệm tán xạ hạt α ở Hình 21.2.",
         evidencePrompt:
-          "Chốt và khóa lưu dự đoán ban đầu kèm lí do, ghép đúng vai trò 4 bộ phận R–D–S–M, trả lời câu tự kiểm tra và ghi câu hỏi mang vào lớp.",
+          "Ghép đúng vai trò 4 bộ phận R–D–S–M, ghi dự đoán kèm lí do để khóa bản đầu và hoàn thành câu tự kiểm tra Pha 1.",
         teacherTip:
-          "Giao trước giờ học (15 phút ở nhà). Đầu tiết mở nhanh thống kê dự đoán ban đầu của học sinh làm mâu thuẫn nhận thức mở màn cho Pha 2.",
+          "Giao trước giờ học (15 phút). Đầu tiết mở nhanh dự đoán đã khóa của học sinh để tạo tình huống mâu thuẫn nhận thức cho Pha 2.",
         teacherGuide: {
           learningObjective:
-            "Từ mô hình Thomson (Hình 21.1), nêu được dự đoán có lí do về đường đi của hạt α, nhận diện đúng chức năng 4 bộ phận cốt lõi (R, D, S, M) trên Hình 21.2 và phân biệt được đốm sáng trên màn S với đường quỹ đạo mô hình.",
+            "Từ mô hình Thomson (Hình 21.1), nêu được dự đoán kèm lí do về đường đi của hạt α, nhận diện đúng 4 bộ phận R–D–S–M trên Hình 21.2 và phân biệt đốm sáng trên màn S với quỹ đạo giải thích.",
           projectorStrategy:
-            "Không giảng lại toàn bộ mô tả thiết bị; dành 2 phút đầu giờ chiếu Hình 21.1 cạnh Hình 21.2b và gọi 2 học sinh có dự đoán trái ngược đọc to “Sản phẩm mang vào lớp”.",
+            "Chiếu sơ đồ Hình 21.1 cạnh Hình 21.2a–21.2b; gọi học sinh đối chiếu bản dự đoán đầu tiên đã khóa.",
           openQuestions: [
-            "Nếu điện tích dương trải đều khắp nguyên tử như Hình 21.1 thì lực đẩy lên hạt α có đủ mạnh để làm hạt bật ngược lại vị trí (2) không?",
-            "Khi kính hiển vi M quay từ vị trí (1) sang vị trí (2) trên Hình 21.2b, mắt người quan sát thật sự nhìn thấy gì trên màn S?",
+            "Nếu điện tích dương trải đều khắp nguyên tử như Hình 21.1 thì hạt α có thể bị bật ngược về vị trí (2) không?",
+            "Mắt người quan sát qua kính hiển vi M nhìn thấy gì trực tiếp trên màn S?",
           ],
           commonMisconceptions:
-            "Học sinh thường tưởng mắt đặt ở kính hiển vi M nhìn thấy cả vệt đường bay của hạt α, hoặc tự sửa lại dự đoán ban đầu sau khi đọc trước sách giáo khoa. Cách gỡ: Hệ thống khóa giữ nguyên dự đoán chốt lần đầu (initialPredictionChoice) và nhấn mạnh chỉ đốm sáng lóe lên trên màn S mới là dữ kiện quan sát trực tiếp.",
+            "Học sinh dễ tưởng mắt nhìn thấy đường bay của hạt α hoặc sửa lại dự đoán ban đầu sau khi xem kết quả. Hệ thống khóa giữ nguyên bản dự đoán chốt lần đầu để đối chiếu ở Pha 2 và Pha 3.",
           noVideoFallback:
-            "Học sinh hoàn thành trọn vẹn 100% nhiệm vụ Pha 1 bằng sơ đồ Hình 21.1, ảnh thiết bị Rutherford V3, mặt cắt Hình 21.2b (có số liệu tần suất vị trí (2) ít hơn (1) cỡ 10⁴ lần) và thao tác nối vai trò ngay trên trang.",
+            "Hoàn thành trọn vẹn 100% Pha 1 từ sơ đồ Hình 21.1, Hình 21.2a–21.2b và câu hỏi tương tác ngay trên trang mà không phụ thuộc video.",
           completionCriteriaNote:
-            "Chỉ đánh dấu hoàn thành thực chất khi học sinh đã: (1) lưu dự đoán + lí do, (2) ghép đúng vai trò cả 4 bộ phận R–D–S–M, và (3) trả lời đúng câu tự kiểm tra Pha 1. Tuyệt đối không tính hoàn thành khi chỉ mở trang hoặc bấm phát video.",
+            "Chỉ ghi nhận hoàn thành khi đủ cả 3 tiêu chí: (1) khóa dự đoán + lí do, (2) ghép đúng 4/4 bộ phận R–D–S–M, (3) trả lời đúng câu tự kiểm tra.",
         },
       },
       {
@@ -255,27 +202,27 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
         sgkPages: "tr. 91–92",
         minutes: 15,
         phenomenonPrompt:
-          "Bắn hạt α vào lá vàng mỏng ở cùng động năng E nhưng thay đổi tham số va chạm b để quan sát vị trí đốm sáng và góc tán xạ θ, đối chiếu 3 câu hỏi thảo luận SGK tr. 92.",
+          "Khảo sát thiết bị Rutherford 3D (R–D–S–M, góc toàn cảnh, cắt lớp, qua kính hiển vi tại vị trí (1) và (2)), chạy bắn hạt α tới màn S và lưu hai lượt đo cùng E khác b.",
         evidencePrompt:
-          "Đối chiếu với dự đoán ban đầu đã khóa ở Pha 1, lưu hai lượt đo cùng E khác b và giải thích 3 hiện tượng: đa số tới vị trí (1), lực đẩy tĩnh điện làm lệch hướng, và tỉ lệ ~10⁻⁴ bật về vị trí (2).",
+          "Lưu độc lập Lượt 1 và Lượt 2 (cùng động năng E, khác tham số va chạm b), đối chiếu ngay với dự đoán đã khóa ở Pha 1 và viết lời giải thích dựa trên kết quả quan sát.",
         activityKey: "rutherford_alpha_scattering",
         teacherTip:
-          "Chiếu bàn thí nghiệm nền tối lên màn hình lớp (15 phút). Nhắc học sinh giữ nguyên E giữa hai lượt lưu để cô lập vai trò của khoảng cách b tới tâm hạt nhân.",
+          "Chiếu thiết bị 3D lên màn hình lớp: cho học sinh xoay 360°, chuyển góc Cắt lớp và Qua kính hiển vi M ở vị trí (1) và (2), sau đó bật chế độ Mô hình giải thích để thấy nhãn đường đi và góc lệch θ.",
         teacherGuide: {
           learningObjective:
-            "Thực hiện phép đo trên mô phỏng Rutherford V3 để kiểm chứng dự đoán Pha 1 và trả lời trọn vẹn 3 câu hỏi thảo luận SGK tr. 92 về cấu trúc rỗng của nguyên tử và hạt nhân tích điện dương rất nhỏ.",
+            "Thực hiện trọn vẹn hai lượt khảo sát cùng E khác b trên thiết bị Rutherford 3D, đối chiếu dự đoán Pha 1 và giải thích 3 câu hỏi thảo luận SGK tr. 92.",
           projectorStrategy:
-            "Chiếu hộp “Sản phẩm Pha 1 đã lưu” ở đầu mục, sau đó bật bàn thí nghiệm Rutherford V3 chế độ tách rõ 2 lớp hiển thị: chỉ bật lớp đốm sáng màn S trước, rồi mới bật lớp quỹ đạo mô hình để giải thích góc lệch θ khi b giảm.",
+            "Tắt lớp Mô hình giải thích trước để học sinh chỉ quan sát đốm lóe trên màn S ở vị trí (1) và (2), sau đó bật lớp Mô hình giải thích để phân tích đường đi và góc lệch θ.",
           openQuestions: [
-            "Vì sao ở vị trí (1) đối diện nguồn R lại thu được hầu hết các đốm sáng dù lá vàng D dày tới khoảng 1000 lớp nguyên tử?",
-            "Điều gì phải tồn tại ở tâm nguyên tử để khoảng 1 trong 10⁴ hạt α bị đẩy bật ngược về vị trí (2) với góc lệch trên 90°?",
+            "Vì sao tần suất đốm lóe ở vị trí (1) lớn nhất còn ở vị trí (2) nhỏ hơn cỡ 10⁴ lần?",
+            "Khi giữ nguyên E và giảm b (hạt α đi sát tâm hơn), góc lệch θ thay đổi như thế nào?",
           ],
           commonMisconceptions:
-            "Học sinh dễ nghĩ hạt α bật ngược do “va chạm cơ học như hai viên bi cứng” hoặc nghĩ electron làm lệch hạt α. Cách gỡ: Nhấn mạnh electron nhẹ hơn hạt α khoảng 7300 lần nên không thể làm bật ngược hạt α; nguyên nhân là lực đẩy tĩnh điện Coulomb cực mạnh từ điện tích dương +Ze tập trung trong vùng rất nhỏ.",
+            "Học sinh dễ đổi cả E và b cùng lúc hoặc nhầm 1 tia đơn lẻ với tần suất cả chùm hạt. Giao diện tự cảnh báo lượt cần đo lại khi khác E hoặc trùng b.",
           noVideoFallback:
-            "Sử dụng trực tiếp bàn thí nghiệm tương tác Rutherford V3 và bảng đối chiếu 3 câu hỏi thảo luận SGK tr. 92 ngay trên trang để cả lớp khảo sát theo từng giá trị tham số va chạm b.",
+            "Sử dụng trực tiếp thiết bị Rutherford 3D và phiếu khảo sát hai lượt ngay trên trang.",
           completionCriteriaNote:
-            "Hoàn thành khi mô phỏng Rutherford V3 báo đủ 2 lượt đo hợp lệ (cùng E, khác b) và hoàn tất phiếu lập luận.",
+            "Hoàn thành khi chọn dự đoán, lưu đủ 2 lượt hợp lệ (cùng E, khác b) và viết lời giải thích.",
         },
       },
       {
@@ -287,26 +234,26 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
         sgkPages: "tr. 91–93",
         minutes: 10,
         phenomenonPrompt:
-          "Đối chiếu trên cùng một nguyên tử Hydrogen trung hòa (¹₁H): Hình 21.1 (Thomson), Hình 21.5a (hành tinh nguyên tử Rutherford: Khoảng trống, Hạt nhân, Quỹ đạo của electron) và Hình 21.5b (Đám mây electron).",
+          "Đối chiếu trên cùng một nguyên tử Hydrogen trung hòa (¹₁H): mô hình Thomson (Hình 21.1), mô hình hành tinh nguyên tử Rutherford (Hình 21.5a) và mô hình đám mây electron (Hình 21.5b).",
         evidencePrompt:
-          "Chọn mô hình khớp trực tiếp với bằng chứng hạt α lệch góc lớn trên lá vàng, viết câu giải thích và phân biệt Hình 21.5a với Hình 21.5b.",
+          "Chọn mô hình được chứng minh trực tiếp từ kết quả tán xạ lá vàng, viết câu giải thích và phân biệt với mô hình đám mây electron.",
         teacherTip:
-          "Trên máy chiếu lớp học (10 phút), bật “Đặt Thomson – Rutherford cạnh nhau” để cả lớp thấy vùng +1e thu về tâm; sau đó chuyển sang Đám mây electron lấy +1 mẫu rồi +100 mẫu.",
+          "Bật “Đặt Thomson – Rutherford cạnh nhau” để thấy điện tích dương thu gọn về hạt nhân nhỏ ở tâm, sau đó chuyển sang Đám mây electron lấy +1 mẫu rồi +100 mẫu.",
         teacherGuide: {
           learningObjective:
-            "So sánh được sự phân bố điện tích dương và cách mô tả electron giữa Hình 21.1 (Thomson), Hình 21.5a (mô hình hành tinh nguyên tử Rutherford) và Hình 21.5b (mô hình đám mây electron).",
+            "So sánh được phân bố điện tích dương và mô tả electron giữa Thomson, hành tinh nguyên tử Rutherford và đám mây electron.",
           projectorStrategy:
-            "Chiếu song song Thomson – Rutherford để chốt kết luận từ thí nghiệm lá vàng, rồi chuyển nhanh sang Hình 21.5b lấy mẫu vị trí electron để học sinh thấy đám mây không phải electron bị “nhòe ra” mà là mật độ xác suất tìm thấy electron.",
+            "Đặt Thomson – Rutherford song song trước, rồi lấy mẫu vị trí electron ở mô hình đám mây 1s.",
           openQuestions: [
-            "Điểm chung quan trọng nhất về hạt nhân giữa Hình 21.5a và Hình 21.5b là gì?",
-            "Thí nghiệm lá vàng của Rutherford chứng minh trực tiếp hạt nhân nhỏ ở tâm hay chứng minh hình dạng đám mây electron?",
+            "Điểm chung cốt lõi về hạt nhân giữa Hình 21.5a và Hình 21.5b là gì?",
+            "Mỗi chấm trên đám mây electron biểu diễn điều gì?",
           ],
           commonMisconceptions:
-            "Học sinh hay hiểu lầm “đám mây electron” nghĩa là 1 electron vỡ vụn trải đều khắp không gian. Cách gỡ: Dùng nút lấy mẫu từng chấm vị trí trên mô phỏng để chỉ rõ mỗi lần đo electron vẫn là một hạt tại một vị trí, còn đám mây biểu diễn vùng xác suất.",
+            "Tránh hiểu lầm 1 electron bị nhòe ra thành đám mây vật chất liên tục; đám mây biểu diễn mật độ xác suất có mặt của electron.",
           noVideoFallback:
-            "Dùng trực tiếp mô phỏng so sánh 3 mô hình nguyên tử kèm thẻ đối chiếu Hình 21.1, Hình 21.5a và Hình 21.5b ngay bên dưới.",
+            "Thao tác trực tiếp trên bàn so sánh 3 mô hình nguyên tử và bảng đối chiếu SGK tr. 91–93.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh khảo sát mô phỏng so sánh và gửi lập luận đối chiếu đúng mô hình với bằng chứng tán xạ.",
+            "Hoàn thành khi thao tác trên khung mô phỏng, chọn đúng mô hình Rutherford và lưu câu giải thích.",
         },
       },
       {
@@ -314,31 +261,31 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
         kind: "b21_structure_size",
         phase: "in_class",
         title: "Cấu tạo và kích thước hạt nhân",
-        shortTocTitle: "Cấu tạo và kích thước hạt nhân",
+        shortTocTitle: "Cấu tạo & kích thước hạt nhân",
         sgkPages: "tr. 93–94",
-        minutes: 10,
+        minutes: 15,
         phenomenonPrompt:
-          "Dùng hạt nhân Silic-28 (²⁸₁₄Si), các hằng số khối lượng m_p, m_n, amu (SGK tr. 93) và Bảng 21.1 đầy đủ 8 nguyên tố (SGK tr. 94) để khảo sát thành phần nucleon và tỉ lệ kích thước nguyên tử / hạt nhân.",
+          "Vận hành Khối phổ kế Bainbridge – Aston 3D (nguồn ion, bộ lọc vận tốc Wien E⊥B₀, buồng từ trường B) để đo phổ khối các hạt nhân trong Bảng 21.1 và kiểm chứng công thức R = 1,2·10⁻¹⁵·A¹/³ (m).",
         evidencePrompt:
-          "Đọc dòng dữ liệu Silicon (A = 28) trên Bảng 21.1, giải thích vì sao hình minh họa phải phóng lớn hạt nhân và dựng đúng hạt nhân mẫu.",
+          "Đọc chính xác 8 dòng Bảng 21.1 đúng đơn vị lũy thừa (10⁻¹⁰ m cho nguyên tử, 10⁻¹⁵ m cho hạt nhân) và đối chiếu bán kính hạt nhân theo số khối A.",
         activityKey: "nuclear_structure_builder",
         teacherTip:
-          "Dành 10 phút: cho học sinh đọc trực tiếp đơn vị 10⁻¹⁰ m và 10⁻¹⁵ m ở đầu cột Bảng 21.1 trước khi làm phép chia tỉ số bán kính.",
+          "Cho học sinh chọn nguyên tố trên buồng nguồn ion của khối phổ kế và đối chiếu ngay với 8 dòng Bảng 21.1 đúng đơn vị 10⁻¹⁰ m và 10⁻¹⁵ m.",
         teacherGuide: {
           learningObjective:
-            "Nêu được thành phần nucleon (proton, neutron), khối lượng theo kg và amu; đọc chính xác Bảng 21.1 (8 nguyên tố SGK tr. 94), vận dụng công thức R = 1,2·10⁻¹⁵·A¹/³ (m) và giải thích vì sao sơ đồ nguyên tử không thể vẽ hạt nhân theo đúng tỉ lệ thực.",
+            "Nêu được cấu tạo hạt nhân từ proton và neutron, đơn vị amu, đọc đủ 8 dòng Bảng 21.1 đúng đơn vị và vận dụng công thức R = 1,2·10⁻¹⁵·A¹/³ (m).",
           projectorStrategy:
-            "Chiếu Bảng 21.1 và khoanh đỏ hai mũ lũy thừa 10⁻¹⁰ m (nguyên tử) so với 10⁻¹⁵ m (hạt nhân). Gọi học sinh đọc dòng Silicon (A = 28: 2,1·10⁻¹⁰ m và 3,1·10⁻¹⁵ m) và tính nhanh tỉ số cỡ 6,8·10⁴ lần.",
+            "Chiếu Khối phổ kế Bainbridge – Aston 3D cạnh Bảng 21.1 tương tác 8 dòng.",
           openQuestions: [
-            "Trên Bảng 21.1, khi số khối A tăng từ 1 (Hydrogen) lên 238 (Uranium) thì bán kính hạt nhân tăng theo quy luật nào, có tăng gấp 238 lần không?",
-            "Nếu vẽ nguyên tử Silicon rộng bằng mặt bàn học (1 m) theo đúng tỉ lệ thực thì chấm hạt nhân ở tâm rộng bao nhiêu mi-li-mét?",
+            "Bán kính nguyên tử Silicon lớn gấp bao nhiêu lần bán kính hạt nhân Silicon theo Bảng 21.1?",
+            "Khi tăng số khối A trên khối phổ kế, bán kính quỹ đạo ion R = mv/(qB) và bán kính hạt nhân R = r₀·A¹/³ thay đổi như thế nào?",
           ],
           commonMisconceptions:
-            "Học sinh rất hay đọc lướt con số 2,1 và 3,1 ở dòng Silicon mà quên nhân 10⁻¹⁰ m và 10⁻¹⁵ m nên tưởng hạt nhân lớn hơn nguyên tử, hoặc tưởng bán kính R tỉ lệ bậc nhất với A thay vì A¹/³. Cách gỡ: Bắt buộc điền kèm bậc độ lớn trong phiếu đọc Bảng 21.1.",
+            "Học sinh hay quên nhân 10⁻¹⁰ m hoặc 10⁻¹⁵ m khi đọc số trong Bảng 21.1. Giao diện buộc kiểm tra đúng đơn vị của cả hai cột.",
           noVideoFallback:
-            "Dùng trực tiếp Bảng 21.1 chuẩn SGK tr. 94, hộp hằng số khối lượng tr. 93, bài tập đọc bảng có lưu localStorage và mô phỏng dựng hạt nhân trên trang.",
+            "Dùng trực tiếp Khối phổ kế Bainbridge – Aston 3D (kèm bản vẽ mặt cắt 2D) và Bảng 21.1 tương tác 8 dòng.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh trả lời đúng nhiệm vụ đọc Bảng 21.1 & giải thích tỉ lệ phóng đại hoặc hoàn thành mô phỏng dựng hạt nhân.",
+            "Hoàn thành khi vận hành khối phổ kế và trả lời đúng bài đọc đơn vị Bảng 21.1.",
         },
       },
       {
@@ -346,31 +293,31 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
         kind: "b21_symbol_isotopes",
         phase: "in_class",
         title: "Kí hiệu hạt nhân và đồng vị",
-        shortTocTitle: "Kí hiệu hạt nhân và đồng vị",
+        shortTocTitle: "Kí hiệu hạt nhân & đồng vị",
         sgkPages: "tr. 94–95",
-        minutes: 10,
+        minutes: 12,
         phenomenonPrompt:
-          "Đọc kí hiệu chuẩn ᴬᶻX và kí hiệu rút gọn ᴬX, tính N = A − Z, so sánh ba đồng vị Hydrogen (¹₁H, ²₁H, ³₁H) và giải thích sự khác nhau về khối lượng riêng.",
+          "Nạp mẫu khí tự nhiên (H, C, Ne, Si, U) vào Khối phổ kế Bainbridge – Aston 3D để tách chùm ion thành các đỉnh phổ theo tỉ số m/q, đối chiếu tỉ lệ đồng vị chuẩn IUPAC và kí hiệu ᴬᶻX.",
         evidencePrompt:
-          "Hoàn thành bài tập nhanh tính N = A − Z, đối chiếu bảng ba đồng vị Hydrogen đúng thuật ngữ SGK tr. 95 và trả lời câu hỏi khối lượng riêng đồng vị.",
+          "Tính đúng số neutron N = A − Z cho ba đồng vị ¹₁H, ²₁H, ³₁H và giải thích vì sao các đồng vị tách thành nhiều cung tròn bán kính khác nhau trong từ trường B.",
         activityKey: "isotope_and_nuclear_size",
         teacherTip:
-          "Dành 10 phút cuối tiết trên lớp: kiểm tra cách viết chỉ số A (trên, trái) và Z (dưới, trái), giải thích rõ vì sao viết rút gọn ¹²C vẫn đủ thông tin.",
+          "Cho học sinh chỉnh từ trường B trên khối phổ kế để quan sát các đồng vị ¹²C–¹³C hoặc ²⁰Ne–²¹Ne–²²Ne tách vạch trên dải cốc Faraday.",
         teacherGuide: {
           learningObjective:
-            "Viết và đọc đúng kí hiệu hạt nhân ᴬᶻX (cùng dạng rút gọn ᴬX), tính được số neutron N = A − Z, phân biệt ba đồng vị của Hydrogen (Hydrogen thường ¹₁H, Hydrogen nặng/deuterium ²₁H, Hydrogen siêu nặng/tritium ³₁H) và giải thích sự khác nhau về tính chất vật lí như khối lượng riêng.",
+            "Viết và đọc đúng kí hiệu ᴬᶻX, tính N = A − Z và giải thích nguyên tắc thực nghiệm phát hiện đồng vị bằng khối phổ kế.",
           projectorStrategy:
-            "Chiếu kí hiệu ᴬᶻX cỡ lớn để chốt vị trí chỉ số, sau đó chiếu 3 hạt nhân ¹₁H – ²₁H – ³₁H cạnh nhau cho học sinh đếm nhanh proton và neutron rồi thảo luận câu hỏi khối lượng riêng nước nặng D₂O so với H₂O.",
+            "Chiếu góc Mặt cắt buồng từ trường B của khối phổ kế để thấy rõ các cung tròn bán kính R ∝ A của từng đồng vị.",
           openQuestions: [
-            "Vì sao khi viết rút gọn là ¹²C hay ²³⁵U mà không ghi chỉ số dưới Z, ta vẫn biết chắc chắn số proton trong hạt nhân?",
-            "Hai đồng vị ²₁H và ¹₁H có cùng kích thước vỏ nguyên tử xấp xỉ nhau nhưng hạt nhân ²₁H nặng gấp đôi; vậy khối lượng riêng của chúng ở cùng điều kiện khác nhau thế nào?",
+            "Ba đồng vị ¹₁H, ²₁H, ³₁H có cùng điện tích +e và cùng vận tốc qua bộ lọc Wien, vì sao lại đập vào các vị trí khác nhau trên bản thu phổ khối?",
+            "Tại sao các chất cấu tạo từ cùng một nguyên tố nhưng khối lượng riêng vẫn có thể khác nhau?",
           ],
           commonMisconceptions:
-            "Học sinh thường nhầm chỉ số trên A là số neutron N, hoặc nghĩ các đồng vị của cùng nguyên tố thì mọi tính chất vật lí và hóa học đều giống hệt nhau. Cách gỡ: Chỉ rõ cùng Z nên tính chất hóa học tương tự, nhưng khác A nên khối lượng hạt nhân, khối lượng riêng và tính bền phóng xạ khác nhau.",
+            "Học sinh dễ nhầm chỉ số trên A là số neutron thay vì tổng số nucleon (phải tính N = A − Z).",
           noVideoFallback:
-            "Dùng bảng so sánh 3 đồng vị Hydrogen chuẩn SGK tr. 95, thẻ bài tập nhanh N = A − Z, câu hỏi khối lượng riêng và mô phỏng khảo sát đồng vị ngay trên trang.",
+            "Thực hành trực tiếp trên Khối phổ kế Bainbridge – Aston 3D và phiếu tính N = A − Z.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh giải đúng bài tập nhanh N = A − Z + câu hỏi khối lượng riêng đồng vị hoặc hoàn thành hoạt động khảo sát đồng vị.",
+            "Hoàn thành khi khảo sát phổ đồng vị trên khối phổ kế và tính đúng N = A − Z cho ¹H, ²H, ³H.",
         },
       },
       {
@@ -382,26 +329,26 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
         sgkPages: "tr. 95 · Vận dụng",
         minutes: 15,
         phenomenonPrompt:
-          "Vận dụng sang tình huống mới sau giờ học: giữ nguyên nguồn phát α nhưng thay lá vàng ¹⁹⁷₇₉Au bằng lá nhôm mỏng ²⁷₁₃Al và nhìn lại dự đoán ban đầu ở Pha 1.",
+          "Vận dụng sang tình huống mới: giữ nguyên nguồn phát α nhưng thay lá vàng ¹⁹⁷₇₉Au bằng lá nhôm mỏng ²⁷₁₃Al.",
         evidencePrompt:
-          "Tính Z = 13, N = 14, bán kính gần đúng R = 3,6 fm (3,6 × 10⁻¹⁵ m) của ²⁷₁₃Al, giải thích sự thay đổi góc lệch tán xạ và viết câu đối chiếu lại dự đoán Pha 1.",
+          "Tính Z, N, bán kính gần đúng R của hạt nhân ²⁷₁₃Al, so sánh góc tán xạ với lá vàng, đối chiếu dự đoán Pha 1, nộp bài và xem phản hồi đã lưu.",
         teacherTip:
-          "Giao sau giờ học (15 phút) để kiểm tra trọn vẹn chuỗi năng lực B21: đọc kí hiệu → tính R theo A¹/³ → suy luận tán xạ Coulomb → phản tư nhận thức Pha 1.",
+          "Giao ở Pha 3 (Sau giờ học). Học sinh nộp câu trả lời, nhận phản hồi chi tiết từng ý và mở lại được kết quả đã lưu sau khi tải lại trang.",
         teacherGuide: {
           learningObjective:
-            "Chuyển giao được mô hình hạt nhân và công thức bán kính R = 1,2·10⁻¹⁵·A¹/³ sang hạt nhân ²⁷₁₃Al (tính đúng Z = 13, N = 14, R = 3,6 fm), dự đoán định tính sự giảm góc tán xạ so với ¹⁹⁷₇₉Au và tự đánh giá sự thay đổi nhận thức so với dự đoán Pha 1.",
+            "Chuyển giao kiến thức cấu trúc hạt nhân và tán xạ hạt α sang hạt nhân ²⁷₁₃Al và tự phản tư đối chiếu dự đoán ban đầu.",
           projectorStrategy:
-            "Dùng làm nhiệm vụ củng cố sau giờ học hoặc phiếu kiểm tra 5–10 phút đầu tiết kế tiếp; chiếu lại dự đoán khóa ở Pha 1 cạnh câu phản tư Pha 3 để ghi nhận tiến bộ nhận thức của học sinh.",
+            "Dùng làm phiếu đánh giá cuối bài; kiểm tra việc học sinh mở lại kết quả đã lưu để thảo luận lỗi sai phổ biến.",
           openQuestions: [
-            "Vì sao hạt nhân ²⁷₁₃Al có số khối A = 27 rất thuận lợi để tính nhẩm căn bậc ba trong công thức R = 1,2·A¹/³ (fm)?",
-            "So với suy nghĩ ban đầu của em ở Pha 1 trước khi lên lớp, bằng chứng thực nghiệm nào làm em thuyết phục nhất về sự tồn tại của hạt nhân nhỏ ở tâm?",
+            "Vì sao thay lá vàng (Z = 79) bằng lá nhôm (Z = 13) thì góc lệch của hạt α ở cùng (E, b) lại giảm mạnh?",
+            "Bán kính gần đúng của hạt nhân ²⁷₁₃Al bằng bao nhiêu femtômét?",
           ],
           commonMisconceptions:
-            "Học sinh dễ quên lấy căn bậc ba của 27 (lấy 1,2 × 27 thay vì 1,2 × 3 = 3,6 fm) hoặc nghĩ hạt nhân nhẹ hơn thì đẩy hạt α mạnh hơn. Cách gỡ: Phản hồi tức thì nhắc 27¹/³ = 3 và lực đẩy tĩnh điện tỉ lệ thuận với điện tích hạt nhân bia +Ze.",
+            "Học sinh hay nghĩ hạt nhân nhôm nhẹ hơn nên đẩy hạt α lệch mạnh hơn; cần nhắc lực đẩy Coulomb tỉ lệ thuận với điện tích hạt nhân +Ze.",
           noVideoFallback:
-            "Phiếu bài tập vận dụng tương tác có chấm phản hồi tức thì và lưu trọn vẹn đáp án vào sổ học tập cục bộ (localStorage), hoạt động độc lập không cần video.",
+            "Phiếu vận dụng tương tác có lưu trữ bền vững localStorage và phản hồi từng câu.",
           completionCriteriaNote:
-            "Chỉ ghi nhận hoàn thành khi học sinh nhập đúng Z = 13, N = 14, R = 3,6 fm, chọn đúng giải thích lực đẩy tĩnh điện và ghi nhận xét đối chiếu dự đoán Pha 1.",
+            "Hoàn thành khi nộp đúng Z = 13, N = 14, R ≈ 3,6 fm, chọn đúng chiều thay đổi góc lệch và ghi nhận xét phản tư.",
         },
       },
     ],
@@ -412,47 +359,47 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
     title: "Phản ứng hạt nhân và năng lượng liên kết",
     sgkPages: "SGK tr. 96–103",
     guidingQuestion:
-      "Vì sao vết sương trong buồng Blackett tách làm hai nhánh và phần khối lượng hụt đi của hạt nhân chuyển thành gì?",
+      "Vì sao vết sương trong buồng Blackett tách làm hai nhánh chữ Y và phần khối lượng hụt đi của hạt nhân chuyển thành gì?",
     hubHighlight:
-      "Vết phân nhánh buồng sương Blackett, bảo toàn A và Z, độ hụt khối Δm, đồ thị năng lượng liên kết riêng Eₗₖᵣ = Eₗₖ/A, phân hạch và nhiệt hạch.",
+      "Buồng sương Blackett 3D (Hình 22.1–22.2), bảo toàn A & Z, Khối phổ kế bẫy Penning & Phổ kế γ bắt neutron, Buồng phân hạch Hahn–Frisch và lò Tokamak nhiệt hạch D+T / D+D.",
     lessonGoals: {
       knowledge:
-        "Phân biệt được phản ứng hạt nhân tự phát và phản ứng hạt nhân kích thích qua thí nghiệm buồng sương Blackett; phát biểu định luật bảo toàn số khối (số nucleon) A và điện tích Z; nêu được độ hụt khối Δm, năng lượng liên kết Eₗₖ = Δm·c², năng lượng liên kết riêng Eₗₖᵣ = Eₗₖ/A, cơ chế phân hạch và tổng hợp hạt nhân (SGK tr. 96–103).",
+        "Phân biệt được sơ đồ thí nghiệm Rutherford (Hình 22.1) với ảnh vết buồng sương Blackett (Hình 22.2); phát biểu định luật bảo toàn số nucleon A và điện tích Z; viết công thức độ hụt khối Δm, năng lượng liên kết Eₗₖ = Δm·c², năng lượng liên kết riêng Eₗₖᵣ = Eₗₖ/A và nêu bản chất phản ứng phân hạch, tổng hợp hạt nhân (SGK Vật lí 12 KNTT, tr. 96–103).",
       competence:
-        "Nhận diện được 4 chi tiết trên vết phân nhánh chữ Y của Blackett và đối chiếu với tán xạ Rutherford (B21); cân bằng phương trình hạt nhân; đọc đồ thị Eₗₖᵣ theo số khối A (Hình 22.3) để giải thích chiều tỏa năng lượng của cả phân hạch lẫn nhiệt hạch.",
+        "Vận hành buồng sương Blackett 3D chạy lượt vệt thẳng và vết chữ Y (1)→(2)→(3)→(4), khóa dự đoán trước khi mở giải thích; đo khối lượng hạt nhân bằng bẫy Penning và đỉnh γ 2,2246 MeV của phản ứng ¹H(n,γ)²H; khảo sát khối làm chậm Paraffin trên buồng phân hạch Hahn–Frisch (k < 1, k = 1, k > 1) và buồng từ trường hình xuyến Tokamak cho kênh D+T, D+D.",
       quality:
-        "Trung thực lưu giữ dự đoán ban đầu trước giờ học; cẩn trọng kiểm tra bảo toàn A, Z và quy đổi đơn vị amu – MeV/c² – MeV.",
+        "Rèn tác phong tôn trọng bằng chứng thực nghiệm lịch sử (Rutherford 1919, Blackett 1925, Chadwick–Goldhaber 1934, Hahn–Frisch 1939), cẩn trọng khi đối chiếu đơn vị và nguồn dữ liệu hạt nhân.",
     },
     sections: [
       {
         id: "b22-blackett-track",
         kind: "b22_blackett_track",
         phase: "before",
-        title: "Vết phân nhánh trong thí nghiệm buồng sương Blackett",
-        shortTocTitle: "Vết phân nhánh Blackett",
+        title: "Buồng sương Blackett 3D: Đối chiếu Hình 22.1 – 22.2 và vết phân nhánh chữ Y",
+        shortTocTitle: "Buồng sương Blackett 3D",
         sgkPages: "tr. 96–97",
         minutes: 12,
         phenomenonPrompt:
-          "Quan sát Hình 22.1–22.2 (buồng sương chứa khí Nitrogen): giữa hàng chục nghìn vệt hạt α đi thẳng, có một vệt biến mất tại đỉnh rẽ nhánh chữ Y tạo vệt mảnh dài (¹₁H) và vệt đậm ngắn (¹⁷₈O).",
+          "Khảo sát buồng sương Blackett 3D ở góc toàn cảnh và góc cửa sổ quan sát; chạy lại lượt vệt thẳng và lượt vết chữ Y (1)→(2)→(3)→(4), đối chiếu Hình 22.1 (Rutherford) với Hình 22.2 (Blackett 1925).",
         evidencePrompt:
-          "Khóa dự đoán ban đầu kèm lí do, ghép đúng 4 chi tiết vết chữ Y, đối chiếu với tán xạ Rutherford B21 và trả lời câu tự kiểm tra Pha 1.",
+          "Nhập lí do và khóa dự đoán ban đầu trước khi mở giải thích nhánh (3) proton ¹₁H, nhánh (4) oxygen-17 ¹⁷₈O; kiểm tra tổng A, Z hai vế, ghép 4 chi tiết và làm câu tự kiểm tra.",
         teacherTip:
-          "Giao trước giờ học (12 phút). Đầu giờ đối chiếu ngay câu trả lời của học sinh: ở B21 hạt α chỉ bật lệch còn ở B22 vệt α biến mất hoàn toàn để biến Nitrogen thành Oxygen.",
+          "Giao trước giờ học (12 phút): cho học sinh tự quan sát vệt α kết thúc tại đỉnh (2) trên buồng sương 3D và khóa dự đoán trước khi mở lời giải thích của Blackett.",
         teacherGuide: {
           learningObjective:
-            "Nhận diện được dấu hiệu thực nghiệm của phản ứng hạt nhân kích thích đầu tiên (⁴₂He + ¹⁴₇N → ¹⁷₈O + ¹₁H) trên ảnh buồng sương Blackett và phân biệt với sự tán xạ đàn hồi hạt α ở Bài 21.",
+            "Nhận diện được cấu tạo buồng sương Blackett 3D (vỏ buồng, cửa sổ quan sát, cổng hạt tới, vùng quan sát); phân biệt Hình 22.1 và Hình 22.2 SGK tr. 96; giải thích vết chữ Y theo phương trình ⁴₂He + ¹⁴₇N → ¹⁷₈O + ¹₁H.",
           projectorStrategy:
-            "Chiếu sơ đồ vết chữ Y nền tối, che chú thích và gọi học sinh chỉ rõ vì sao không có nhánh thứ 3 của hạt α đi tiếp sau điểm va chạm.",
+            "Chiếu buồng sương Blackett 3D ở góc cửa sổ quan sát, chạy Lượt 1 (vệt thẳng) rồi Lượt 2 (vết chữ Y hiện tuần tự 1→2→3→4) và đối chiếu các dự đoán đã khóa của học sinh.",
           openQuestions: [
-            "Nếu hạt α chỉ va chạm rồi nảy ra như trong thí nghiệm lá vàng Bài 21 thì sau điểm va chạm trong buồng sương phải có mấy vệt?",
-            "Dựa vào độ dày và chiều dài hai nhánh sau điểm va chạm, nhánh nào là proton nhẹ, nhánh nào là hạt nhân Oxygen giật lùi?",
+            "Vì sao sau đỉnh va chạm (2) chỉ có hai nhánh (3) và (4) tạo hình chữ Y mà không còn nhánh thứ ba của hạt α bay tiếp?",
+            "Dựa vào độ mảnh – dài của nhánh (3) và độ đậm – ngắn của nhánh (4), nhánh nào là proton ¹₁H, nhánh nào là hạt nhân ¹⁷₈O?",
           ],
           commonMisconceptions:
-            "Học sinh dễ nghĩ phản ứng hạt nhân cũng bảo toàn nguyên tố hóa học như phản ứng hóa học, hoặc nhầm nhánh đậm ngắn là hạt α đi tiếp. Cách gỡ: Đếm số vệt sau đỉnh chữ Y (chỉ có 2 vệt) và kiểm tra Z: 2 + 7 = 8 (Oxygen) + 1 (Hydrogen).",
+            "Học sinh dễ nghĩ phản ứng hạt nhân bảo toàn nguyên tố như phản ứng hóa học hoặc nhầm nhánh đậm ngắn (4) là hạt α đi tiếp. Cách gỡ: Đặt phần giải thích ngay sau bước khóa dự đoán và kiểm tra Z: 2 + 7 = 8 (Oxygen) + 1 (Hydrogen).",
           noVideoFallback:
-            "Hoàn thành trọn vẹn Pha 1 bằng sơ đồ vết buồng sương Blackett (Hình 22.1–22.2), bảng đối chiếu B21–B22 và thao tác ghép 4 chi tiết ngay trên trang.",
+            "Hoàn thành trọn vẹn Pha 1 bằng mô hình buồng sương Blackett 3D (kèm sơ đồ dự phòng khi thiếu WebGL) và đối chiếu Hình 22.1–22.2 ngay trên trang.",
           completionCriteriaNote:
-            "Chỉ ghi nhận hoàn thành khi học sinh đã khóa dự đoán + lí do, ghép đúng 4/4 chi tiết vết chữ Y và trả lời đúng câu tự kiểm tra Pha 1.",
+            "Hoàn thành khi học sinh đã khóa dự đoán kèm lí do, ghép đúng 4/4 chi tiết vết chữ Y và trả lời đúng câu tự kiểm tra Pha 1.",
         },
       },
       {
@@ -464,154 +411,153 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
         sgkPages: "tr. 97–98",
         minutes: 10,
         phenomenonPrompt:
-          "Phân biệt phản ứng hạt nhân tự phát với phản ứng hạt nhân kích thích; kiểm tra tổng số nucleon A và tổng điện tích Z trước – sau phản ứng.",
+          "Lấy lại dự đoán đã khóa ở Pha 1; phân biệt phản ứng hạt nhân tự phát với phản ứng hạt nhân kích thích và kiểm tra bảo toàn số nucleon A, điện tích Z.",
         evidencePrompt:
-          "Đối chiếu Sản phẩm Pha 1, phân biệt hai loại phản ứng hạt nhân và cân bằng đúng các phương trình hạt nhân.",
+          "Đối chiếu dự đoán Pha 1 với phương trình Blackett và cân bằng đúng các phương trình phản ứng hạt nhân.",
         activityKey: "nuclear_reaction_balancer",
         teacherTip:
-          "Dành 10 phút trên lớp: nhắc rõ neutron (¹₀n) có Z = 0, A = 1 và electron (⁰₋₁e) có Z = −1, A = 0; nhấn mạnh khối lượng nghỉ KHÔNG bảo toàn.",
+          "Lưu ý học sinh neutron (¹₀n) có Z = 0, A = 1; electron (⁰₋₁e) có Z = −1, A = 0; khối lượng nghỉ KHÔNG bảo toàn.",
         teacherGuide: {
           learningObjective:
-            "Phân loại được phản ứng hạt nhân tự phát và kích thích; vận dụng định luật bảo toàn số nucleon A và bảo toàn điện tích Z để xác định hạt nhân chưa biết.",
+            "Phân loại được phản ứng hạt nhân tự phát và kích thích; vận dụng định luật bảo toàn số khối A và bảo toàn điện tích Z để xác định hạt chưa biết.",
           projectorStrategy:
-            "Mở hộp Sản phẩm Pha 1 đã lưu để chuyển từ phương trình Blackett sang quy tắc tổng quát A₁ + A₂ = A₃ + A₄ và Z₁ + Z₂ = Z₃ + Z₄ trên mô phỏng cân bằng.",
+            "Mở khung Đối chiếu dự đoán Pha 1 ở đầu mục để nối liền từ vết chữ Y Blackett sang quy tắc tổng quát ∑A và ∑Z trên bộ cân bằng phương trình.",
           openQuestions: [
             "Trong phản ứng hạt nhân, số proton riêng lẻ và số neutron riêng lẻ có nhất thiết bảo toàn không, hay chỉ tổng số nucleon A bảo toàn?",
-            "Điểm khác nhau cốt lõi giữa sự phân rã tự phát của ²³⁸₉₂U và phản ứng bắn phá ¹⁴₇N bằng hạt α là gì?",
+            "Điểm khác nhau cốt lõi giữa phân rã tự phát của ²³⁸₉₂U và phản ứng bắn phá ¹⁴₇N bằng hạt α là gì?",
           ],
           commonMisconceptions:
-            "Học sinh hay áp dụng nhầm “định luật bảo toàn khối lượng” cho khối lượng nghỉ của các hạt nhân hoặc quên điện tích âm Z = −1 của hạt β⁻ (⁰₋₁e). Cách gỡ: Chỉ bảo toàn năng lượng toàn phần, số nucleon A và điện tích Z.",
+            "Học sinh hay áp dụng nhầm bảo toàn khối lượng nghỉ hoặc quên Z = −1 của hạt β⁻ (⁰₋₁e).",
           noVideoFallback:
-            "Sử dụng bảng đối chiếu 2 loại phản ứng hạt nhân và bộ cân bằng phương trình tương tác trực tiếp trên trang.",
+            "Dùng bảng phân loại 2 nhóm phản ứng hạt nhân và bộ cân bằng phương trình tương tác trực tiếp trên trang.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh thực hành quan sát và cân bằng chính xác các phương trình phản ứng hạt nhân trong mô phỏng.",
+            "Hoàn thành khi học sinh cân bằng chính xác các phương trình và phân loại đúng phản ứng hạt nhân.",
         },
       },
       {
         id: "b22-binding-energy",
         kind: "b22_binding_energy",
         phase: "in_class",
-        title: "Độ hụt khối Δm, năng lượng liên kết Eₗₖ và đồ thị năng lượng liên kết riêng Eₗₖᵣ",
-        shortTocTitle: "Độ hụt khối & đồ thị Eₗₖᵣ",
+        title: "Độ hụt khối Δm, năng lượng liên kết Eₗₖ và đồ thị Eₗₖᵣ = Eₗₖ/A",
+        shortTocTitle: "Bẫy Penning & đồ thị Eₗₖ/A",
         sgkPages: "tr. 98–100",
         minutes: 15,
         phenomenonPrompt:
-          "So sánh tổng khối lượng các nucleon rời rạc với khối lượng hạt nhân thực tế trên cân hai đĩa (Hình 22.4, tr. 99) và khảo sát đồ thị năng lượng liên kết riêng Eₗₖᵣ = Eₗₖ/A theo số khối A (Hình 22.3 tr. 98 & Hình 22.5 tr. 100).",
+          "Đo tần số cyclotron ω_c = qB/m trên Khối phổ kế bẫy Penning siêu chính xác và đỉnh quang điện tia γ E_γ = 2,2246 MeV của phản ứng ¹₁H(n, γ)²₁H trên phổ kế MCA để xác định Δm, Eₗₖ và đường cong độ bền vững Eₗₖᵣ = Eₗₖ/A.",
         evidencePrompt:
-          "Tính Δm, Eₗₖ, Eₗₖᵣ = Eₗₖ/A và chỉ ra vùng số khối bền vững nhất (đỉnh quanh ⁵⁶₂₆Fe – ⁸⁹₃₉Y ≈ 8,8 MeV/nucleon).",
+          "Xác định Δm, Eₗₖ, Eₗₖᵣ = Eₗₖ/A từ số đọc máy đo tần số / phổ kế MCA và chỉ ra vùng bền vững nhất quanh ⁵⁶₂₆Fe (~8,8 MeV/nucleon).",
         activityKey: "binding_energy_lab",
         teacherTip:
-          "Dành 15 phút trọng tâm: thống nhất kí hiệu chuẩn SGK KNTT là Eₗₖ và Eₗₖᵣ = Eₗₖ/A; dùng Hình 22.3 (tr. 98) và Hình 22.5 (tr. 100) để giải thích cả phân hạch lẫn tổng hợp hạt nhân.",
+          "Giải thích rõ trong phòng thí nghiệm thực tế các nhà vật lí đo khối lượng ion bằng tần số cyclotron trong từ trường siêu dẫn và đo phổ tia γ bắt neutron chứ không dùng cân cơ học.",
         teacherGuide: {
           learningObjective:
-            "Tính được độ hụt khối Δm = [Z·m_p + (A − Z)·m_n] − m_X, năng lượng liên kết Eₗₖ = Δm·c² và dùng năng lượng liên kết riêng Eₗₖᵣ = Eₗₖ/A để so sánh mức độ bền vững giữa các hạt nhân.",
+            "Tính được độ hụt khối Δm, năng lượng liên kết Eₗₖ = Δm·c² và dùng năng lượng liên kết riêng Eₗₖᵣ = Eₗₖ/A để so sánh độ bền vững hạt nhân.",
           projectorStrategy:
-            "Chiếu đồ thị Hình 22.3 – Hình 22.5 SGK (trục tung Eₗₖᵣ = Eₗₖ/A, trục hoành số khối A) cạnh sơ đồ cân hai đĩa Hình 22.4 (⁴₂He nhẹ hơn 2p + 2n) để học sinh thấy trực quan nguồn gốc Eₗₖ.",
+            "Chuyển đổi giữa chế độ Bẫy Penning (đo ω_c của ⁴He, ⁵⁶Fe, ²³⁵U) và chế độ Phổ kế γ bắt neutron (đỉnh 2,2246 MeV của ²H) trên bàn thí nghiệm 3D.",
           openQuestions: [
-            "Hạt nhân ²³⁸₉₂U có năng lượng liên kết Eₗₖ rất lớn (~1800 MeV), vì sao nó lại kém bền hơn hạt nhân ⁵⁶₂₆Fe (Eₗₖ ≈ 492 MeV)?",
-            "Muốn tách hạt nhân ⁴₂He trên đĩa cân Hình 22.4 thành 2 proton và 2 neutron riêng rẽ, hệ phải thu vào hay tỏa ra năng lượng tối thiểu bằng bao nhiêu?",
+            "Từ đỉnh tia γ 2,2246 MeV thu được khi proton bắt neutron chậm tạo hạt nhân ²₁H, ta suy ra độ hụt khối Δm của Deuteron bằng cách nào?",
+            "Hạt nhân ²³⁵₉₂U có Eₗₖ lớn hơn nhiều so với ⁵⁶₂₆Fe, vì sao ⁵⁶₂₆Fe lại bền vững hơn?",
           ],
           commonMisconceptions:
-            "Học sinh thường đánh giá độ bền hạt nhân dựa vào Eₗₖ thay vì tính trên một nucleon Eₗₖᵣ = Eₗₖ/A, hoặc nhầm dấu trong công thức Δm. Cách gỡ: Luôn lấy tổng khối lượng các nucleon tự do trừ khối lượng hạt nhân thực tế (Δm > 0).",
+            "Học sinh hay đánh giá độ bền dựa vào Eₗₖ thay vì Eₗₖ/A hoặc cộng/trừ nhầm đơn vị u và MeV/c².",
           noVideoFallback:
-            "Dùng trực tiếp đồ thị SVG Hình 22.3 – 22.5 chuẩn kí hiệu Eₗₖᵣ, sơ đồ cân hai đĩa Hình 22.4 và phòng thí nghiệm tính Eₗₖ, Eₗₖᵣ ngay trên trang.",
+            "Sử dụng trực tiếp Hệ bẫy Penning & phổ kế γ bắt neutron 3D (có bản vẽ mặt cắt 2D) và đường cong Eₗₖ/A ngay trên trang.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh khảo sát và hoàn tất bài toán tính Δm, Eₗₖ, Eₗₖᵣ trên phòng thí nghiệm năng lượng liên kết.",
+            "Hoàn thành khi học sinh đo thử ở cả hai chế độ bẫy Penning và phổ kế γ, đối chiếu ⁵⁶Fe với ²³⁵U.",
         },
       },
       {
         id: "b22-fission",
         kind: "b22_fission",
         phase: "in_class",
-        title: "Phản ứng phân hạch hạt nhân ²³⁵₉₂U",
-        shortTocTitle: "Phân hạch hạt nhân",
+        title: "Phản ứng phân hạch hạt nhân ²³⁵₉₂U (k < 1, k = 1, k > 1)",
+        shortTocTitle: "Buồng phân hạch & hệ số k",
         sgkPages: "tr. 100–102",
         minutes: 12,
         phenomenonPrompt:
-          "Theo dõi một neutron nhiệt (< 0,1 eV) bị ²³⁵₉₂U hấp thụ tạo trạng thái kích thích ²³⁶₉₂U* rồi vỡ thành hai mảnh trung bình kèm k = 1, 2, 3 neutron thứ cấp và tỏa ~200 MeV (Hình 22.6).",
+          "Đẩy khối sáp Paraffin làm chậm neutron vào giữa nguồn Am–Be và Buồng ion hóa phân hạch Hahn–Frisch để quan sát xung điện áp khổng lồ (~165 MeV) trên dao động ký, sau đó khảo sát bó thanh nhiên liệu ở k < 1, k = 1, k > 1.",
         evidencePrompt:
-          "Ghi lại vai trò của neutron nhiệt, trung gian ²³⁶₉₂U* và điều kiện hệ số nhân neutron k kèm khối lượng tới hạn m_th (ô Em có biết Hình 22.7, tr. 102).",
+          "So sánh tốc độ xung phân hạch khi có/không có chất làm chậm Paraffin và giải thích sự phát triển dây chuyền ở ba chế độ k < 1, k = 1, k > 1.",
         activityKey: "nuclear_fission",
         teacherTip:
-          "Dành 12 phút: cho học sinh phân biệt 1 phân hạch đơn lẻ (Hình 22.6) với phản ứng phân hạch dây chuyền qua hệ số nhân neutron k (Hình 22.7).",
+          "Cho học sinh kéo khối Paraffin ra/vào để thấy trực tiếp vì sao neutron nhiệt gây phân hạch ²³⁵U hiệu quả gấp hàng trăm lần neutron nhanh.",
         teacherGuide: {
           learningObjective:
-            "Mô tả được cơ chế phân hạch hạt nhân nặng (²³⁵₉₂U, ²³⁹₉₄Pu) khi hấp thụ neutron nhiệt và phân tích được các chế độ phản ứng dây chuyền (k < 1 tắt dần, k ≥ 1 tự duy trì).",
+            "Mô tả được cơ chế phân hạch hạt nhân nặng qua ²³⁶₉₂U*, vai trò chất làm chậm và phân tích ba chế độ phản ứng dây chuyền k < 1, k = 1, k > 1.",
           projectorStrategy:
-            "Chiếu mô phỏng phân hạch từng bước (neutron tới → ²³⁶₉₂U* → hai hạt nhân trung bình + k neutron) và đối chiếu năng lượng tỏa ra với đoạn PQ → QT trên Hình 22.5.",
+            "Chiếu màn hình dao động ký của buồng phân hạch Hahn–Frisch (so sánh xung mảnh vỡ ~165 MeV với gợn nền hạt α ~4,8 MeV), rồi chuyển sang bó thanh nhiên liệu khảo sát k.",
           openQuestions: [
-            "Vì sao phân hạch ²³⁵₉₂U là phản ứng hạt nhân kích thích nhưng vẫn có thể tự duy trì thành dây chuyền sau lần kích thích đầu tiên?",
-            "Điều gì xảy ra với công suất tỏa nhiệt nếu hệ số nhân neutron giữ ở k = 1 so với k > 1?",
+            "Vì sao khi đẩy khối Paraffin vào giữa nguồn neutron và buồng phủ ²³⁵U thì tần suất xung lớn trên dao động ký lại tăng vọt?",
+            "Trong lò phản ứng điện hạt nhân, người ta phải giữ hệ số nhân neutron ở chế độ nào?",
           ],
           commonMisconceptions:
-            "Học sinh hay nhầm phân hạch ²³⁵₉₂U với phóng xạ tự phát, hoặc quên cộng neutron tới vào vế trái khi cân bằng phương trình phân hạch. Cách gỡ: Kiểm tra tổng A vế trái luôn là 1 + 235 = 236.",
+            "Học sinh hay quên cộng 1 neutron tới ở vế trái (1 + 235 = 236) hoặc đồng nhất số neutron phát ra mỗi phân hạch với hệ số nhân k.",
           noVideoFallback:
-            "Sử dụng phòng thí nghiệm phân hạch có hướng dẫn tương tác trực tiếp ngay trên trang.",
+            "Sử dụng trực tiếp Buồng phân hạch Hahn–Frisch & khay bó nhiên liệu (kèm bản vẽ mặt cắt 2D).",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh thực hiện trọn vẹn các bước khảo sát trên phòng thí nghiệm phân hạch.",
+            "Hoàn thành khi thử nghiệm khối làm chậm Paraffin và khảo sát các chế độ hệ số nhân k.",
         },
       },
       {
         id: "b22-fusion",
         kind: "b22_fusion",
         phase: "in_class",
-        title: "Phản ứng tổng hợp hạt nhân (nhiệt hạch)",
-        shortTocTitle: "Tổng hợp hạt nhân",
+        title: "Phản ứng tổng hợp hạt nhân (nhiệt hạch): So sánh kênh D+T và D+D",
+        shortTocTitle: "Lò Tokamak 3D (D+T & D+D)",
         sgkPages: "tr. 102–103",
         minutes: 8,
         phenomenonPrompt:
-          "Tìm hiểu phản ứng tổng hợp hạt nhân bằng máy gia tốc của Oliphant (²₁H + ²₁H → ³₂He + ¹₀n, tỏa ~4 MeV) và điều kiện nhiệt độ 10⁷ – 10⁸ K kèm tiêu chuẩn Lawson n·Δt > 10¹⁴ s/cm³ (Em có biết, tr. 103).",
+          "Điều chỉnh từ trường giam giữ B (cuộn Toroidal chữ D) và công suất gia nhiệt NBI/ICRH trên lò Tokamak 3D để đưa plasma D–T / D–D đạt 10⁷ – 10⁸ K thỏa tiêu chuẩn Lawson và đọc hệ số khuếch đại năng lượng Q.",
         evidencePrompt:
-          "Giải thích vì sao cần nhiệt độ cực cao 10⁷ – 10⁸ K để thắng lực đẩy tĩnh điện Coulomb giữa hai hạt nhân nhẹ và so sánh với phản ứng phân hạch.",
+          "Vận hành lò Tokamak đạt chế độ cháy nhiệt hạch và đối chiếu phương trình, năng lượng tỏa ra của hai kênh D+T (17,6 MeV) và D+D (~4,0 MeV SGK / 3,27 MeV CODATA).",
         activityKey: "nuclear_fusion",
         teacherTip:
-          "Dành 8 phút cuối tiết trên lớp: nhấn mạnh vì sao gọi là phản ứng “nhiệt hạch” (cần động năng nhiệt cực lớn để thắng lực đẩy Coulomb giữa hai hạt nhân dương).",
+          "Đối chiếu rõ con số làm tròn ~4 MeV trong SGK tr. 102 (kênh D+D của Oliphant) với giá trị 3,27 MeV từ bảng khối lượng nguyên tử AME2020/CODATA và kênh D+T (17,6 MeV).",
         teacherGuide: {
           learningObjective:
-            "Nêu được bản chất phản ứng tổng hợp hạt nhân (đoạn MN → NT trên Hình 22.5), điều kiện nhiệt độ 10⁷ – 10⁸ K để thắng lực đẩy Coulomb và hai điều kiện bổ sung của Lawson (mật độ n, thời gian duy trì Δt).",
+            "Giải thích được điều kiện xảy ra phản ứng nhiệt hạch (nhiệt độ 10⁷ – 10⁸ K, giam giữ từ trường thỏa tiêu chuẩn Lawson) và so sánh hai kênh D+D, D+T.",
           projectorStrategy:
-            "Chiếu phản ứng ²₁H + ²₁H → ³₂He + ¹₀n và mô phỏng hai hạt nhân nhẹ tiến lại gần nhau ở nhiệt độ thấp (bật ra do lực đẩy tĩnh điện) so với ở 10⁷ – 10⁸ K (tiến vào phạm vi lực hạt nhân).",
+            "Bật mặt cắt 270° lò Tokamak để thấy dòng plasma xoắn ốc tách khỏi vách kim loại khi tăng B và công suất gia nhiệt.",
           openQuestions: [
-            "Vì sao để phản ứng phân hạch xảy ra người ta dùng neutron (không mang điện), còn phản ứng tổng hợp hai hạt nhân nhẹ lại cần nhiệt độ tới 10⁷ – 10⁸ K?",
-            "So sánh phản ứng phân hạch và tổng hợp hạt nhân về nhiên liệu phản ứng và điều kiện xảy ra?",
+            "Vì sao ở 10⁸ K không vật liệu rắn nào chịu nổi, con người phải dùng lồng từ trường hình xuyến Tokamak để giam giữ plasma?",
+            "So sánh sản phẩm và năng lượng tỏa ra giữa hai kênh D+D và D+T?",
           ],
           commonMisconceptions:
-            "Học sinh tưởng chỉ cần đun nóng thoáng qua là duy trì được tổng hợp hạt nhân. Cách gỡ: Chỉ rõ ngoài nhiệt độ 10⁷–10⁸ K còn cần mật độ hạt nhân n đủ lớn và thời gian duy trì Δt đủ dài (n·Δt > 10¹⁴ s/cm³).",
+            "Học sinh hay nhầm lẫn sản phẩm và năng lượng tỏa ra giữa hai kênh D+D (³₂He + n, ~4 MeV SGK / 3,27 MeV) và D+T (⁴₂He + n, 17,6 MeV).",
           noVideoFallback:
-            "Dùng thẻ dữ kiện SGK tr. 102–103 kết hợp mô phỏng tổng hợp hạt nhân trên trang.",
+            "Sử dụng trực tiếp lò Tokamak 3D (kèm bản vẽ mặt cắt 2D) và bảng đối chiếu nguồn D+D, D+T.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh hoàn tất khảo sát điều kiện nhiệt hạch và câu hỏi kiểm tra trên mô phỏng.",
+            "Hoàn thành khi điều chỉnh B và gia nhiệt trên lò Tokamak đạt ngưỡng nhiệt hạch cho D+T và D+D.",
         },
       },
       {
         id: "b22-after-transfer",
         kind: "b22_after_transfer",
         phase: "after",
-        title: "Kiểm tra, đánh giá: Đọc đồ thị Eₗₖᵣ và vận dụng định luật bảo toàn",
-        shortTocTitle: "Kiểm tra, đánh giá (Eₗₖᵣ)",
+        title: "Kiểm tra, đánh giá: Vận dụng bảo toàn A, Z và đọc đồ thị Eₗₖ/A",
+        shortTocTitle: "Kiểm tra, đánh giá",
         sgkPages: "tr. 103 · Vận dụng",
         minutes: 12,
         phenomenonPrompt:
-          "Vận dụng đồ thị năng lượng liên kết riêng Eₗₖᵣ = Eₗₖ/A và định luật bảo toàn A, Z để giải thích chiều tỏa năng lượng và đối chiếu lại dự đoán Pha 1.",
+          "Vận dụng định luật bảo toàn số khối A, điện tích Z và đồ thị năng lượng liên kết riêng Eₗₖᵣ = Eₗₖ/A để giải bài tập vận dụng và đối chiếu lại dự đoán gốc ở Pha 1.",
         evidencePrompt:
-          "Xác định số neutron sinh ra trong một kênh phân hạch ²³⁵₉₂U, chọn đúng lập luận từ đồ thị Eₗₖᵣ và viết câu giải thích lưu vào sổ học tập.",
+          "Nộp bài làm gồm số neutron thứ cấp k, lập luận từ đồ thị Eₗₖ/A và nhận xét đối chiếu dự đoán gốc; nhận phản hồi chi tiết và khôi phục sau khi tải lại trang.",
         teacherTip:
-          "Giao về nhà sau tiết học (12 phút) để đánh giá đồng thời kĩ năng bảo toàn số khối/điện tích và lập luận vật lí từ đồ thị Eₗₖᵣ.",
+          "Kiểm tra khả năng tự rà soát khi nộp thiếu thông tin và đối chiếu tiến bộ nhận thức từ Pha 1 sang Pha 3.",
         teacherGuide: {
           learningObjective:
-            "Vận dụng kết hợp định luật bảo toàn A, Z và đồ thị năng lượng liên kết riêng Eₗₖᵣ để giải bài toán phản ứng hạt nhân và giải thích cơ chế tỏa năng lượng.",
+            "Vận dụng kết hợp bảo toàn A, Z và đồ thị Eₗₖ/A để giải bài toán phản ứng hạt nhân và giải thích cơ chế tỏa năng lượng.",
           projectorStrategy:
-            "Dùng làm phiếu kiểm tra nhanh đầu tiết sau; chiếu một vài câu giải thích ngắn của học sinh để rèn cách diễn đạt chuẩn thuật ngữ Eₗₖᵣ.",
+            "Chiếu phản hồi mẫu cho trường hợp nộp thiếu và trường hợp hoàn chỉnh để rèn kĩ năng trình bày lập luận vật lí.",
           openQuestions: [
-            "Vì sao tổng số khối A trước và sau phản ứng bằng nhau nhưng tổng khối lượng nghỉ của các hạt sau phản ứng tỏa năng lượng lại nhỏ hơn trước phản ứng?",
-            "Trên đồ thị Hình 22.3, cả phân hạch lẫn tổng hợp hạt nhân đều dẫn các hạt nhân dịch chuyển về vùng nào?",
+            "Vì sao tổng số nucleon A bảo toàn nhưng tổng khối lượng nghỉ của các hạt sản phẩm trong phản ứng tỏa năng lượng lại nhỏ hơn trước phản ứng?",
           ],
           commonMisconceptions:
-            "Học sinh viết nhầm “số khối A hụt đi biến thành năng lượng”. Cách gỡ: Khẳng định A là tổng số hạt nucleon (luôn nguyên và bảo toàn), còn Δm là độ chênh lệch khối lượng nghỉ.",
+            "Học sinh viết nhầm “số khối A hụt đi biến thành năng lượng” thay vì độ hụt khối lượng nghỉ Δm.",
           noVideoFallback:
-            "Phiếu đánh giá tương tác có phản hồi tức thì và lưu bền vững vào localStorage, không phụ thuộc video.",
+            "Thực hiện trực tiếp phiếu vận dụng có phản hồi tức thời và lưu bền vững trên trình duyệt.",
           completionCriteriaNote:
-            "Chỉ hoàn thành khi học sinh tính đúng số hạt trong phương trình, chọn đúng giải thích theo Eₗₖᵣ và viết lí do ngắn gọn.",
+            "Hoàn thành khi nộp đúng k = 2, chọn đúng giải thích theo đồ thị Eₗₖ/A và ghi nhận xét đối chiếu dự đoán Pha 1.",
         },
       },
     ],
@@ -620,178 +566,178 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
     code: "B23",
     number: 23,
     title: "Hiện tượng phóng xạ",
-    sgkPages: "SGK tr. 104–113",
+    sgkPages: "SGK tr. 104–110",
     guidingQuestion:
       "Không biết lúc nào một hạt nhân riêng lẻ phân rã, làm sao ta vẫn dự đoán chính xác độ phóng xạ của cả mẫu theo thời gian?",
     hubHighlight:
-      "Ống đếm Geiger–Müller & Bảng 23.1 chuẩn SGK, bản chất tia α–β–γ, đồ thị bán rã N(t)–H(t) và biển cảnh báo phóng xạ Hình 23.8.",
+      "Bộ đếm Geiger–Müller 3D (Hình 23.2 & Bảng 23.1), buồng sương & vùng trường 3D lệch tia α–β⁻–β⁺–γ, bán rã 3D đồng bộ N(t)/H(t), biển cảnh báo Hình 23.8 và định tuổi ¹⁴₆C.",
     lessonGoals: {
       knowledge:
-        "Nêu được định nghĩa và đặc điểm tự phát, ngẫu nhiên của hiện tượng phóng xạ qua số liệu ống đếm Geiger–Müller (Bảng 23.1); phân biệt bản chất, khả năng ion hóa và đâm xuyên của tia α, β⁻, β⁺, γ; viết và vận dụng công thức N(t) = N₀·2^(−t/T) = N₀·e^(−λt), độ phóng xạ H(t) = λN(t), biển cảnh báo (Hình 23.8) và 3 nguyên tắc an toàn bức xạ (SGK tr. 104–113).",
+        "Nêu được bản chất tự phát và ngẫu nhiên của hiện tượng phóng xạ qua thí nghiệm đếm xung Geiger–Müller (Hình 23.2, Bảng 23.1) và vết buồng sương; phân biệt bản chất, khả năng ion hóa, độ đâm xuyên và chiều lệch trong điện trường, từ trường của tia α, β⁻, β⁺, γ; viết được công thức định luật phóng xạ N(t), độ phóng xạ H(t) (đơn vị Bq), nhận diện biển cảnh báo phóng xạ và 3 nguyên tắc an toàn bức xạ (SGK Vật lí 12 KNTT, tr. 104–110).",
       competence:
-        "Phân tích được tính ngẫu nhiên từ Bảng 23.1 (có khoảng 5 s đếm 3 xung, có khoảng 5 s đếm 0 xung); phân biệt rõ N(t) với H(t); vận dụng định tuổi bằng ¹⁴₆C và đề xuất biện pháp giảm liều chiếu xạ.",
+        "Khóa dự đoán trước giờ học; thao tác trên bộ đếm Geiger–Müller 3D (đặt lại → đo 5 giây → đọc số xung → lưu các lượt độc lập và đối chiếu Bảng 23.1); bật/đảo cực điện trường và từ trường 3D để kiểm chứng chiều lệch α, β⁻, β⁺ và đường truyền thẳng của γ; khảo sát bán rã đồng bộ hạt 3D – bảng – đồ thị N(t)/H(t) và giải bài toán định tuổi ¹⁴₆C.",
       quality:
-        "Tôn trọng dữ liệu thực nghiệm trung thực (phân biệt số liệu thật Bảng 23.1 với lượt mô phỏng); có ý thức tuân thủ biển cảnh báo và quy tắc an toàn bức xạ.",
+        "Hình thành ý thức tuân thủ nghiêm ngặt biển cảnh báo và ba nguyên tắc an toàn bức xạ (Thời gian – Khoảng cách – Che chắn) trong học tập, y tế và đời sống.",
     },
     sections: [
       {
         id: "b23-cloud-geiger",
         kind: "b23_cloud_geiger",
         phase: "before",
-        title: "Ống đếm Geiger–Müller và Bảng 23.1 số xung trong từng khoảng 5 giây",
-        shortTocTitle: "Ống Geiger & Bảng 23.1",
+        title: "Bộ đếm Geiger–Müller 3D (Hình 23.2), Bảng 23.1 và tính ngẫu nhiên của phóng xạ",
+        shortTocTitle: "Bộ đếm Geiger 3D & Bảng 23.1",
         sgkPages: "tr. 104–105",
         minutes: 12,
         phenomenonPrompt:
-          "Tìm hiểu nguyên lí tạo xung điện trong ống đếm Geiger–Müller (Hình 23.2), vết tia trong buồng sương và đọc Bảng 23.1 số liệu thực nghiệm SGK tr. 105 (1, 3, 2, 0, 3, 1 xung).",
+          "Lần theo đường đi tín hiệu trên bộ đếm Geiger–Müller 3D (Hình 23.2), thực hiện các lượt đo cửa sổ 5 giây liên tiếp và đối chiếu với dãy 1, 3, 2, 0, 3, 1 của Bảng 23.1 SGK.",
         evidencePrompt:
-          "Khóa dự đoán ban đầu kèm lí do, đọc chính xác số xung ở khoảng 5–10 s và 15–20 s trên Bảng 23.1 và trả lời câu tự kiểm tra về tính ngẫu nhiên.",
+          "Khóa dự đoán ban đầu kèm lí do, thực hiện và lưu tối thiểu 2 lượt đo 5 giây trên bộ đếm Geiger–Müller 3D (kể cả lượt 0 xung nếu có) để rút ra tính ngẫu nhiên.",
         activityKey: "geiger_random_decay",
         teacherTip:
-          "Giao trước giờ học (12 phút). Nhấn mạnh khoảng 15–20 s trên Bảng 23.1 có số xung bằng 0 dù nguồn phóng xạ vẫn ở nguyên vị trí.",
+          "Giao trước giờ học (12 phút). Nhấn mạnh số đọc trên bộ đếm là số xung ghi nhận trong cửa sổ đo 5 giây (khác với hoạt độ H tính bằng Bq ở phần bán rã) và giải thích vì sao khoảng 15–20 s trên Bảng 23.1 có 0 xung.",
         teacherGuide: {
           learningObjective:
-            "Giải thích được sơ lược cách ống đếm Geiger–Müller (Hình 23.2) biến mỗi hạt phóng xạ bay vào thành một xung điện đếm được, và rút ra bản chất ngẫu nhiên của phân rã phóng xạ từ Bảng 23.1 SGK tr. 105.",
+            "Trình bày được cấu tạo và đường truyền tín hiệu của bộ đếm Geiger–Müller (Hình 23.2: giá giữ mẫu, ống đếm, đầu nối BNC, dây tín hiệu, bộ đếm có màn hình, bộ định thời); rút ra tính ngẫu nhiên của phân rã phóng xạ từ các lượt đo 5 giây và Bảng 23.1 SGK tr. 105.",
           projectorStrategy:
-            "Chiếu Bảng 23.1 (0–5 s: 1; 5–10 s: 3; 10–15 s: 2; 15–20 s: 0; 20–25 s: 3; 25–30 s: 1) và hỏi cả lớp vì sao khoảng 15–20 s máy ghi 0 xung không phải do máy hỏng hay hết chất phóng xạ.",
+            "Chiếu góc Toàn cảnh → Cận đầu dò → Đọc màn hình trên bộ đếm Geiger 3D, bấm đo hai khoảng 5 giây ngay trên lớp và đặt cạnh Bảng 23.1 SGK (1, 3, 2, 0, 3, 1).",
           openQuestions: [
-            "Trên Bảng 23.1, hai khoảng thời gian 5–10 s và 15–20 s đều dài đúng 5 giây như nhau, vì sao số xung lại chênh từ 3 xung xuống 0 xung?",
-            "Trong ống đếm Geiger–Müller (Hình 23.2), tác dụng nào của tia phóng xạ lên chất khí trong ống giúp tạo ra xung dòng điện tới bộ đếm?",
+            "Trên Bảng 23.1 SGK, hai khoảng 5–10 s (3 xung) và 15–20 s (0 xung) đều dài đúng 5 giây và giữ nguyên mẫu phóng xạ — vì sao số xung lại khác nhau?",
+            "Vì sao số xung đọc trên màn hình ống đếm Geiger–Müller trong 5 giây không được gọi trực tiếp là độ phóng xạ H (Bq) của toàn bộ mẫu?",
           ],
           commonMisconceptions:
-            "Học sinh thường nghĩ nguồn phóng xạ phát hạt đều đặn theo nhịp đồng hồ (mỗi 5 giây phải ra số hạt bằng nhau) hoặc nhầm số liệu mô phỏng với Bảng 23.1 thực nghiệm. Cách gỡ: Tách bạch nhãn Bảng 23.1 SGK (tổng 10 xung/30 s) và chỉ thẳng vào ô 15–20 s có 0 xung.",
+            "Học sinh dễ nghĩ nguồn phóng xạ phát tia đều đặn như nhịp đồng hồ (nên thấy 0 xung tưởng máy hỏng) hoặc đồng nhất số xung đếm được ở một góc nhỏ với hoạt độ H (Bq) của cả nguồn. Cách gỡ: Tách riêng nhãn Bảng 23.1 SGK với Kết quả mô phỏng và đóng khung phân biệt số xung cửa sổ đo với H (Bq).",
           noVideoFallback:
-            "Hoàn thành trọn vẹn Pha 1 bằng sơ đồ ống đếm Geiger–Müller Hình 23.2, vết buồng sương và Bảng 23.1 chuẩn SGK tr. 105 ngay trên trang.",
+            "Hoàn thành trọn vẹn bằng bộ đếm Geiger–Müller (tự động chuyển sang sơ đồ dự phòng tương tác khi trình duyệt thiếu WebGL) và Bảng 23.1 SGK ngay trên trang.",
           completionCriteriaNote:
-            "Chỉ ghi nhận hoàn thành khi học sinh đã khóa dự đoán + lí do, nhập đúng cặp số xung Bảng 23.1 (3 xung và 0 xung) và trả lời đúng câu tự kiểm tra Pha 1.",
+            "Ghi nhận hoàn thành khi học sinh đã khóa dự đoán ban đầu kèm lí do và đo, lưu tối thiểu 2 lượt 5 giây trên bộ đếm Geiger–Müller.",
         },
       },
       {
         id: "b23-radiation-types",
         kind: "b23_radiation_types",
         phase: "in_class",
-        title: "Đường đi trong điện từ trường và độ đâm xuyên của tia α, β, γ",
-        shortTocTitle: "Bản chất & đâm xuyên α, β, γ",
+        title: "Buồng sương và vùng trường 3D khảo sát tia α, β⁻, β⁺, γ",
+        shortTocTitle: "Buồng sương & tia α, β⁻, β⁺, γ",
         sgkPages: "tr. 105–107",
         minutes: 15,
         phenomenonPrompt:
-          "Thử đặt tờ giấy, tấm nhôm vài mm và khối chì dày chắn trước các chùm tia α, β⁻, β⁺, γ đồng thời quan sát độ lệch trong điện trường và từ trường.",
+          "Phân biệt vết sương ngưng tụ quan sát được với đường đi trong mô hình giải thích; bật điện trường E, từ trường B, đảo cực trên vùng trường 3D và kiểm tra độ đâm xuyên của α, β⁻, β⁺, γ.",
         evidencePrompt:
-          "Lập bảng so sánh bản chất hạt, điện tích, khả năng ion hóa và vật liệu chắn tối thiểu của tia α, β⁻, β⁺, γ.",
+          "Đối chiếu chiều lệch của các hạt mang điện (α, β⁻, β⁺), đường đi thẳng của tia γ và vật liệu chắn tối thiểu của từng loại tia.",
         activityKey: "radiation_properties",
         teacherTip:
-          "Dành 15 phút trên lớp: lưu ý độ cong quỹ đạo của hạt α nhỏ hơn nhiều so với tia β vì khối lượng hạt α lớn gấp ~7300 lần electron.",
+          "Lưu ý học sinh phân biệt rõ vệt giọt sương ngưng tụ thực nghiệm trong buồng sương với đường quỹ đạo + vectơ lực trong chế độ Mô hình giải thích; hạt α lệch ít hơn hẳn β⁺ dù mang điện +2e vì m_α ≈ 7 300 m_e.",
         teacherGuide: {
           learningObjective:
-            "Phân biệt được bản chất, phương trình phân rã, khả năng ion hóa không khí, độ đâm xuyên và hướng lệch trong điện từ trường của 3 loại tia phóng xạ α, β (β⁻, β⁺) và γ.",
+            "Phân biệt được vết ngưng tụ thực nghiệm trong buồng sương với đường đi trong mô hình giải thích; xác định đúng chiều lệch của α, β⁻, β⁺ và đường truyền thẳng của γ khi bật/đảo cực điện trường E và từ trường B; so sánh khả năng ion hóa và đâm xuyên (Hình 23.3–23.4 SGK).",
           projectorStrategy:
-            "Chiếu thí nghiệm đặt lần lượt tờ giấy, lá nhôm, tấm chì chắn trước nguồn và yêu cầu học sinh liên hệ nghịch đảo giữa khả năng ion hóa mạnh (mất năng lượng nhanh → quãng đi ngắn của α) với khả năng đâm xuyên.",
+            "Bật lần lượt Điện trường E (đảo cực +/-) và Từ trường B (đảo cực N/S) trên vùng trường 3D, yêu cầu học sinh dùng lực điện F = qE và quy tắc bàn tay trái kiểm chứng chiều cong của α, β⁻, β⁺ và tia γ đi thẳng.",
           openQuestions: [
-            "Vì sao tia α mang điện tích +2e lớn gấp đôi độ lớn điện tích tia β⁻ nhưng trong điện trường lại lệch ít hơn tia β⁻?",
-            "Trong phân rã phóng xạ γ đi kèm sau phân rã α hoặc β, số khối A và điện tích Z của hạt nhân có thay đổi thêm không?",
+            "Trong buồng sương, mắt ta nhìn thấy hạt α, β hay nhìn thấy vệt giọt hơi rượu/nước ngưng tụ quanh các ion dọc đường bay?",
+            "Khi đảo cực hai bản tụ điện (hoặc đảo cực hai từ cực N–S), chiều lệch của α, β⁻, β⁺ và đường đi của tia γ thay đổi như thế nào?",
           ],
           commonMisconceptions:
-            "Học sinh dễ tưởng tia γ làm biến đổi hạt nhân sang nguyên tố khác hoặc tưởng tia α đâm xuyên mạnh nhất vì hạt α nặng nhất. Cách gỡ: Hạt α nặng và mang điện +2e nên ion hóa rất mạnh, mất hết năng lượng chỉ sau vài cm không khí hoặc 1 tờ giấy.",
+            "Học sinh hay vẽ tia α cong nhiều hơn tia β vì thấy |q_α| = 2e > |q_β| = e, hoặc nhầm vệt sương là bản thân hạt nhân phóng xạ. Cách gỡ: Đặt cạnh nhau chế độ Vết ngưng tụ và Mô hình giải thích trên vùng trường 3D.",
           noVideoFallback:
-            "Sử dụng trực tiếp mô phỏng độ đâm xuyên và độ lệch điện trường của các tia α, β, γ ngay trên trang.",
+            "Sử dụng trực tiếp buồng sương và vùng điện – từ trường 3D (kèm sơ đồ dự phòng khi thiếu WebGL) ngay trên trang.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh khảo sát đủ các vật liệu che chắn và hoàn tất câu hỏi kiểm tra trên mô phỏng.",
+            "Hoàn thành khi học sinh thử nghiệm điện trường & từ trường (có đảo cực), khảo sát các tia α, β⁻, β⁺, γ và trả lời đúng câu hỏi kiểm tra.",
         },
       },
       {
         id: "b23-half-life",
         kind: "b23_half_life",
         phase: "in_class",
-        title: "Đồ thị bán rã N(t), chu kì bán rã T và độ phóng xạ H(t)",
-        shortTocTitle: "Đồ thị bán rã & độ phóng xạ",
-        sgkPages: "tr. 108–111",
+        title: "Định luật phóng xạ, chu kì bán rã T và độ phóng xạ H(t) đồng bộ 3D",
+        shortTocTitle: "Bán rã 3D & độ phóng xạ H(t)",
+        sgkPages: "tr. 107–109",
         minutes: 18,
         phenomenonPrompt:
-          "Đối chiếu Sản phẩm Pha 1 (tính ngẫu nhiên khi số hạt ít) với quy luật hàm mũ khi số hạt rất lớn; phân biệt rõ N(t) với độ phóng xạ H(t) = λN(t) và đọc Bảng 23.2.",
+          "Quan sát đồng bộ mô hình tập hợp hạt nhân 3D phân rã ngẫu nhiên, bảng số liệu tại các mốc t/T và đồ thị N(t), H(t) (đơn vị Bq) theo cùng thời gian t và chu kì bán rã T.",
         evidencePrompt:
-          "Phân biệt ý nghĩa, đơn vị của N(t) và H(t); xác định chu kì bán rã T trên đồ thị và giải thích vì sao sau 2T mẫu còn N₀/4.",
+          "Thử Bắt đầu, Tạm dừng, Đặt lại; làm rõ tính ngẫu nhiên của từng hạt riêng lẻ đối lập với xu hướng giảm hàm mũ của cả quần thể lớn và tính H(t) = λN(t) (Bq).",
         activityKey: "radioactive_decay_half_life",
         teacherTip:
-          "Dành 18 phút trọng tâm: đối chiếu lại Bảng 23.1 ở Pha 1 để học sinh hiểu vì sao mẫu vĩ mô (~10²⁰ hạt) lại tuân theo đường cong hàm mũ mượt.",
+          "Cho học sinh chọn theo dõi 1 hạt nhân bất kì trong khối 3D rồi chạy lại để thấy không biết trước lúc nào hạt đó phân rã, nhưng đường N(t) và H(t) (Bq) của cả mẫu luôn bám quy luật 2^(−t/T).",
         teacherGuide: {
           learningObjective:
-            "Phân biệt rạch ròi số hạt nhân chưa phân rã N(t) với độ phóng xạ H(t) = λN(t) = (ln 2 / T)·N(t); đọc được đồ thị hàm mũ qua các mốc T, 2T, 3T và tra cứu Bảng 23.2.",
+            "Hiểu và vận dụng được công thức N(t) = N₀·2^(−t/T) = N₀·e^(−λt) và độ phóng xạ H(t) = λN(t) = H₀·2^(−t/T) (đơn vị Bq); kết nối từ tính ngẫu nhiên của từng hạt nhân tới quy luật thống kê của quần thể.",
           projectorStrategy:
-            "Chiếu hộp Sản phẩm Pha 1 ở đầu mục để nối mạch “vi mô ngẫu nhiên → vĩ mô thống kê hàm mũ”, sau đó chiếu bảng so sánh N(t) và H(t) trước khi cho học sinh đo trên đồ thị.",
+            "Bấm Bắt đầu → Tạm dừng ở mốc t = T và t = 2T để học sinh đối chiếu cùng lúc số hạt còn lại trên khối 3D, dòng tương ứng trên bảng và điểm dóng trên đồ thị N(t)/H(t).",
           openQuestions: [
-            "Hai mẫu đồng vị ¹³¹I (T = 8 ngày) và ²³⁸U (T = 4,47 tỉ năm) có cùng số hạt nhân N₀ như nhau thì mẫu nào có độ phóng xạ H lớn hơn?",
-            "Vì sao sau 1 chu kì bán rã T mất đi một nửa số hạt nhân mẹ, thì sau chu kì T tiếp theo mẫu không mất nốt nửa còn lại để về 0?",
+            "Nếu theo dõi riêng hạt nhân #1 trong mẫu, ta có biết chính xác giây nào nó sẽ phân rã không? Vì sao cả mẫu lớn lại giảm đúng một nửa sau mỗi chu kì T?",
+            "Khi tính độ phóng xạ H = (ln 2 / T)·N theo đơn vị Becquerel (Bq), chu kì bán rã T phải đổi sang đơn vị nào?",
           ],
           commonMisconceptions:
-            "Học sinh rất hay đánh đồng N(t) và H(t) là một đại lượng hoặc quên đổi chu kì bán rã T ra giây (s) khi tính H = (ln 2 / T)·N theo đơn vị Becquerel (Bq). Cách gỡ: Đóng khung cảnh báo T phải tính bằng giây khi nhân với N để ra Bq.",
+            "Học sinh thường tưởng sau 2 chu kì bán rã (2T) mẫu mất hết 100% hạt nhân mẹ, hoặc quên đổi T từ năm/ngày/phút sang giây khi tính H (Bq).",
           noVideoFallback:
-            "Dùng bảng đối chiếu N(t) – H(t), trích lục Bảng 23.2 SGK tr. 108 và mô phỏng đồ thị bán rã tương tác ngay trên trang.",
+            "Sử dụng mô hình hạt 3D đồng bộ bảng và đồ thị N(t)/H(t) (có chế độ dự phòng khi thiếu WebGL) kèm Bảng 23.2 SGK ngay trên trang.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh thực hiện khảo sát đồ thị bán rã và trả lời đúng phiếu câu hỏi của hoạt động.",
+            "Hoàn thành khi học sinh vận hành mô phỏng bán rã đồng bộ, thay đổi tham số khảo sát và trả lời đúng câu hỏi kiểm tra.",
         },
       },
       {
         id: "b23-safety",
         kind: "b23_safety",
         phase: "in_class",
-        title: "Biển cảnh báo phóng xạ (Hình 23.8) và ba nguyên tắc an toàn bức xạ",
-        shortTocTitle: "Biển cảnh báo & an toàn bức xạ",
-        sgkPages: "tr. 111–113",
+        title: "Ảnh hưởng của tia phóng xạ, biển cảnh báo và ba nguyên tắc an toàn",
+        shortTocTitle: "Bàn che chắn & an toàn bức xạ",
+        sgkPages: "tr. 109–110",
         minutes: 12,
         phenomenonPrompt:
-          "Nhận diện hai biển cảnh báo phóng xạ chuẩn SGK tr. 111–112 (Hình 23.8a cánh quạt nền vàng & Hình 23.8b biển bổ sung nền đỏ nguồn nguy hiểm) và thử nghiệm 3 nguyên tắc Thời gian – Khoảng cách – Che chắn.",
+          "Vận hành Bàn quang – hạt nhân 3D (nguồn ²⁴¹Am α, ⁹⁰Sr β⁻, ¹³⁷Cs γ; khay gạt Giấy / Nhôm / Chì; con trượt khoảng cách d nối máy đo suất liều µSv/h) để kiểm chứng 3 nguyên tắc Thời gian – Khoảng cách (1/d²) – Che chắn (e⁻ᵘˣ).",
         evidencePrompt:
-          "Phân biệt ý nghĩa Hình 23.8a với Hình 23.8b và vận dụng 3 nguyên tắc an toàn bức xạ cho tình huống thực tế.",
+          "Nhận diện hai biển cảnh báo phóng xạ chuẩn SGK và thực hành giảm suất liều bức xạ trên bàn đo xuống dưới ngưỡng an toàn.",
         activityKey: "radiation_safety",
         teacherTip:
-          "Dành 12 phút cuối tiết: chiếu rõ 2 biển cảnh báo Hình 23.8a–23.8b và phân biệt chiếu xạ ngoài với nhiễm xạ trong.",
+          "Cho học sinh trượt đầu dò GM từ 10 cm ra 30 cm để đọc ngay suất liều giảm 9 lần, rồi gạt tấm Giấy / Nhôm / Chì tương ứng với từng nguồn.",
         teacherGuide: {
           learningObjective:
-            "Nhận biết đúng biển cảnh báo khu vực có phóng xạ (Hình 23.8a) và biển cảnh báo bổ sung nguồn phóng xạ nguy hiểm chết người cần tránh xa ngay (Hình 23.8b); áp dụng 3 nguyên tắc giảm liều chiếu xạ.",
+            "Nhận biết đúng các biển cảnh báo khu vực/nguồn phóng xạ nguy hiểm trong SGK và áp dụng ba nguyên tắc cơ bản phòng chống phóng xạ: giảm thời gian tiếp xúc, tăng khoảng cách và che chắn thích hợp.",
           projectorStrategy:
-            "Chiếu song song Hình 23.8a và Hình 23.8b, yêu cầu học sinh đọc thông điệp của 3 biểu tượng bên trong biển đỏ ISO (tia bức xạ, đầu lâu xương chéo, người chạy rời xa nguồn).",
+            "Chiếu Bàn quang – hạt nhân che chắn 3D cạnh hai biển cảnh báo phóng xạ (nền vàng cánh quạt & nền đỏ bổ sung ISO).",
           openQuestions: [
-            "Khi bắt gặp một vật kim loại lạ rơi vãi có gắn biểu tượng Hình 23.8b, hành động đúng nhất của em là gì?",
-            "Vì sao nguồn phát tia α đặt ngoài xa cơ thể ít nguy hiểm hơn tia γ, nhưng nếu hít phải bụi phóng xạ α vào phổi thì lại cực kì nguy hiểm?",
+            "Khi gặp vật lạ có gắn biển cảnh báo phóng xạ, học sinh cần xử trí như thế nào?",
+            "Vì sao tăng khoảng cách từ 10 cm lên 30 cm tới nguồn điểm lại làm suất liều bức xạ giảm tới 9 lần?",
           ],
           commonMisconceptions:
-            "Học sinh tưởng mặc áo mưa thông thường chắn được tia γ hoặc tưởng đứng gần nguồn γ chỉ vài phút thì không cần che chắn. Cách gỡ: Thử nghiệm trực tiếp khoảng cách (tỉ lệ nghịch bình phương) và độ dày chì trên mô phỏng.",
+            "Học sinh tưởng quần áo thường chắn được tia γ hoặc không phân biệt nguy cơ chiếu xạ ngoài với nhiễm xạ trong.",
           noVideoFallback:
-            "Dùng sơ đồ trực quan Hình 23.8a & Hình 23.8b chuẩn SGK tr. 111–112 và mô phỏng an toàn bức xạ ngay trên trang.",
+            "Dùng trực tiếp Bàn quang – hạt nhân khảo sát che chắn 3D (kèm bản vẽ mặt cắt 2D) và biển cảnh báo chuẩn SGK.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh khảo sát đủ 3 yếu tố an toàn bức xạ và hoàn tất câu hỏi kiểm tra.",
+            "Hoàn thành khi học sinh phối hợp khoảng cách, thời gian, vật liệu chắn trên bàn đo và lưu kết quả.",
         },
       },
       {
         id: "b23-carbon14",
         kind: "b23_carbon14",
         phase: "after",
-        title: "Kiểm tra, đánh giá: Định tuổi mẫu gỗ cổ bằng đồng vị ¹⁴₆C",
-        shortTocTitle: "Kiểm tra, đánh giá (¹⁴₆C)",
-        sgkPages: "tr. 109–110 · Em có biết & Vận dụng",
+        title: "Kiểm tra, đánh giá: Định tuổi cổ vật bằng đồng vị ¹⁴₆C và vận dụng an toàn",
+        shortTocTitle: "Khối phổ gia tốc AMS ¹⁴C",
+        sgkPages: "tr. 109–110 · Vận dụng",
         minutes: 15,
         phenomenonPrompt:
-          "Đo độ phóng xạ ¹⁴₆C của mẫu gỗ khảo cổ so với mẫu gỗ đang sống cùng khối lượng (T ≈ 5 730 năm · ô Em có biết SGK tr. 109–110).",
+          "Đưa mẫu khảo cổ vào Hệ khối phổ kế gia tốc Tandem AMS 3D (nguồn phún xạ Cs⁺ → ống gia tốc lột electron loại nhiễu phân tử → nam châm tách ¹²C, ¹³C vào cốc Faraday và đếm từng ion ¹⁴C hiếm) để xác định tuổi mẫu với T ≈ 5 730 năm.",
         evidencePrompt:
-          "Tính tuổi gần đúng của mẫu cổ vật từ tỉ số H/H₀ và nêu giả thiết cơ sở của phương pháp định tuổi ¹⁴₆C.",
+          "Đọc tỉ số ¹⁴C/¹²C và H/H₀ trên trạm AMS, tính tuổi mẫu khảo cổ, nộp bài tập vận dụng và lưu kết quả để mở lại.",
         activityKey: "carbon14_dating",
         teacherTip:
-          "Giao sau giờ học (15 phút): học sinh vận dụng trọn vẹn công thức H(t) = H₀·2^(−t/T) vào bài toán khảo cổ thực tế.",
+          "Nhiệm vụ vận dụng sau giờ học (15 phút): nhấn mạnh so sánh trên cùng khối lượng carbon và kiểm tra đúng đơn vị năm / Bq.",
         teacherGuide: {
           learningObjective:
-            "Vận dụng định luật phóng xạ H(t) = H₀·2^(−t/T) để xác định niên đại mẫu vật hữu cơ cổ bằng đồng vị ¹⁴₆C (T ≈ 5 730 năm).",
+            "Vận dụng công thức H(t) = H₀·2^(−t/T) để tính tuổi cổ vật hữu cơ bằng đồng vị ¹⁴₆C (T ≈ 5 730 năm) và hiểu cách hệ AMS đếm trực tiếp nguyên tử ¹⁴C.",
           projectorStrategy:
-            "Dùng làm nhiệm vụ vận dụng sau giờ học; lưu ý học sinh chỉ so sánh độ phóng xạ trên cùng một khối lượng carbon của mẫu cổ và mẫu sinh vật đang sống.",
+            "Chiếu sơ đồ mặt cắt hệ Tandem AMS tách ¹²C, ¹³C, ¹⁴C rồi đối chiếu bài làm vận dụng của học sinh.",
           openQuestions: [
-            "Vì sao khi cây còn sống tỉ lệ ¹⁴C/¹²C giữ gần không đổi, nhưng ngay khi cây chết thì lượng ¹⁴C bắt đầu giảm theo quy luật bán rã?",
-            "Có thể dùng đồng vị ¹⁴₆C (T ≈ 5 730 năm) để đo tuổi một tảng đá hình thành cách đây hàng tỉ năm không? Vì sao?",
+            "Vì sao chỉ khi sinh vật chết đi thì tỉ lệ ¹⁴₆C trong mẫu mới bắt đầu giảm theo quy luật hàm mũ?",
+            "Vì sao ống gia tốc Tandem phải lột electron ở điện cực cao áp để phá hủy các phân tử ¹³CH và ¹²CH₂?",
           ],
           commonMisconceptions:
-            "Học sinh dùng nhầm H₀ của một mẫu gỗ có khối lượng khác mà không quy về cùng khối lượng carbon. Cách gỡ: Luôn kiểm tra điều kiện “cùng khối lượng” giữa mẫu cổ và mẫu đối chứng.",
+            "Học sinh quên quy đổi cùng khối lượng mẫu hoặc nhầm lẫn giữa phần trăm còn lại (N_t/N₀) với phần trăm đã phân rã (ΔN/N₀).",
           noVideoFallback:
-            "Sử dụng phòng thí nghiệm định tuổi Carbon-14 tương tác trực tiếp ngay trên trang.",
+            "Sử dụng trực tiếp Hệ khối phổ gia tốc AMS ¹⁴C 3D (kèm bản vẽ mặt cắt 2D) và phiếu vận dụng tự chấm.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh thực hành đo và xác định đúng tuổi mẫu khảo cổ trên mô phỏng.",
+            "Hoàn thành khi khảo sát mẫu trên hệ AMS, nộp bài vận dụng nhận phản hồi đúng và lưu kết quả bền vững.",
         },
       },
     ],
@@ -804,143 +750,79 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
     guidingQuestion:
       "Năng lượng phân hạch trong lò phản ứng đi qua những vòng truyền nào để phát điện và đồng vị phóng xạ phục vụ y học, nông nghiệp ra sao?",
     hubHighlight:
-      "Sơ đồ 3 vòng lưu chất Hình 24.1, điều khiển lò phản ứng Hình 24.3, lưu trữ nhiên liệu Hình 24.2, y học hạt nhân và chiếu xạ thực phẩm Hình 24.5.",
+      "Tổ hợp nhà máy điện hạt nhân lò nước áp lực PWR 3D cắt bổ & bảng SCADA, máy chụp cắt lớp PET-CT / SPECT 3D và buồng chiếu xạ công nghiệp ⁶⁰Co.",
     lessonGoals: {
       knowledge:
-        "Trình bày được nguyên lí chuyển hóa năng lượng và thiết kế an toàn các chu trình lưu chất tách biệt trong nhà máy điện hạt nhân (Hình 24.1), cấu tạo thiết bị lưu trữ nhiên liệu đã qua sử dụng (Hình 24.2) và vai trò thanh điều khiển hấp thụ neutron (Hình 24.3); nêu được ứng dụng phóng xạ trong y học hạt nhân, công nghệ sinh học – nông nghiệp (³²P) và chiếu xạ bảo quản thực phẩm (Hình 24.5, SGK tr. 114–118).",
+        "Trình bày được nguyên tắc hoạt động và 3 vòng tuần hoàn cách ly của nhà máy điện hạt nhân lò nước áp lực (PWR), vai trò thanh điều khiển hấp thụ neutron giữ k = 1, ứng dụng đồng vị phóng xạ trong chẩn đoán hình ảnh PET/SPECT, xạ trị và chiếu xạ nông sản – khử trùng y tế (SGK tr. 114–118).",
       competence:
-        "Chỉ rõ được bộ phận thực sự làm quay tua-bin (hơi nước áp suất cao ở chu trình thứ hai); giải thích cơ chế giữ hệ số nhân neutron k = 1; lập luận bằng bằng chứng cụ thể vì sao thực phẩm chiếu xạ giữ tươi lâu mà không bị nhiễm phóng xạ.",
+        "Khóa dự đoán trước giờ học về cách ly vòng sơ cấp; điều khiển thanh hấp thụ B₄C và nút dừng khẩn cấp SCRAM trên bảng SCADA lò PWR 3D; khảo sát trùng phùng cặp γ 511 keV ngược chiều 180° trên vòng đầu dò PET-CT và kiểm chứng 0 Bq dư ở cửa ra buồng chiếu xạ ⁶⁰Co.",
       quality:
-        "Nhìn nhận khách quan, khoa học về lợi ích kinh tế – y tế của công nghệ hạt nhân gắn liền với quy trình kiểm soát an toàn bức xạ nghiêm ngặt.",
+        "Nhận thức khách quan, khoa học về an toàn điện hạt nhân chiều sâu và phân biệt rõ thực phẩm được chiếu xạ tia γ với sự nhiễm bẩn chất phóng xạ.",
     },
     sections: [
       {
         id: "b24-energy-chain",
         kind: "b24_energy_chain",
         phase: "before",
-        title: "Bộ phận nào thực sự làm quay tua-bin trong nhà máy điện hạt nhân?",
-        shortTocTitle: "Đường truyền năng lượng (Hình 24.1)",
+        title: "Tổ hợp nhà máy điện hạt nhân PWR 3D: Ba vòng tuần hoàn và khóa dự đoán",
+        shortTocTitle: "Nhà máy PWR 3D & 3 vòng nhiệt",
         sgkPages: "tr. 114–115",
         minutes: 12,
         phenomenonPrompt:
-          "Quan sát mặt cắt Hình 24.1 SGK: lần theo đường ống từ bộ phận sinh hơi đến tua-bin và phân biệt rõ 3 dòng lưu chất tách biệt (chu trình thứ nhất khép kín, chu trình thứ hai hơi nước – bộ ngưng tụ hơi, và nguồn nước làm mát ngoài).",
+          "Quan sát mô hình cắt bổ Tổ hợp nhà máy điện hạt nhân PWR 3D từ thùng áp lực lò phản ứng (vòng 1 ~15,5 MPa), bình sinh hơi ống chữ U (vòng 2 quay tua-bin – máy phát) đến bình ngưng & tháp giải nhiệt (vòng 3).",
         evidencePrompt:
-          "Khóa dự đoán ban đầu về bộ phận làm quay tua-bin, ghép đúng vai trò 3 dòng lưu chất trên Hình 24.1 và trả lời câu tự kiểm tra Pha 1.",
+          "Khóa dự đoán ban đầu kèm lí do vì sao vòng nước sơ cấp qua tâm lò bắt buộc phải tách kín với vòng hơi chạy tua-bin và hoàn thành câu tự kiểm tra Pha 1.",
         activityKey: "nuclear_power_energy_flow",
         teacherTip:
-          "Giao trước giờ học (12 phút). Đầu giờ dùng ngay câu hỏi “Bộ phận nào thực sự làm quay tua-bin?” để gỡ hiểu nhầm tia phóng xạ hay nước nhiễm xạ đập trực tiếp vào tua-bin.",
-        teacherGuide: {
-          learningObjective:
-            "Xác định chính xác hơi nước áp suất cao ở chu trình thứ hai là tác nhân trực tiếp làm quay tua-bin, và giải thích lí do an toàn bức xạ khi tách kín các chu trình lưu chất trên Hình 24.1.",
-          projectorStrategy:
-            "Chiếu mặt cắt màu Hình 24.1 và gọi học sinh chỉ tay theo 3 màu đường ống: (1) chu trình thứ nhất cam/đỏ khép kín qua lò phản ứng, (2) chu trình thứ hai lam nhạt từ bộ phận sinh hơi quay tua-bin rồi về bộ ngưng tụ hơi, (3) nước làm mát lục lam qua bộ ngưng tụ/tháp làm mát.",
-          openQuestions: [
-            "Bộ phận nào thực sự làm quay tua-bin để kéo máy phát điện trên Hình 24.1?",
-            "Điều gì sẽ xảy ra về mặt an toàn phóng xạ nếu dẫn thẳng chất tải nhiệt từ tâm lò phản ứng ra tua-bin và xả thẳng ra sông, biển?",
-          ],
-          commonMisconceptions:
-            "Học sinh thường tưởng “tia phóng xạ đẩy cánh tua-bin quay” hoặc tưởng nước sông/biển bơm thẳng vào tâm lò phản ứng. Cách gỡ: Đối chiếu bảng chú giải 3 màu lưu chất trên Hình 24.1 — ba dòng chỉ trao đổi nhiệt qua thành ống kín, không bao giờ trộn lẫn.",
-          noVideoFallback:
-            "Hoàn thành trọn vẹn Pha 1 bằng sơ đồ mặt cắt màu Hình 24.1 có chú giải 3 dòng lưu chất, thao tác ghép vai trò và mô phỏng dòng năng lượng trên trang.",
-          completionCriteriaNote:
-            "Chỉ ghi nhận hoàn thành khi học sinh đã khóa dự đoán + lí do, ghép đúng 3 vòng lưu chất & tác nhân quay tua-bin, và trả lời đúng câu tự kiểm tra Pha 1.",
-        },
+          "Giao trước giờ học (12 phút): học sinh bật mặt cắt nhà lò PWR 3D để lần theo 3 vòng lưu chất tách biệt và khóa dự đoán trước khi lên lớp.",
       },
       {
         id: "b24-reactor-control",
         kind: "b24_reactor_control",
         phase: "in_class",
-        title: "Điều khiển phản ứng dây chuyền (Hình 24.3) & lưu trữ nhiên liệu đã qua sử dụng (Hình 24.2)",
-        shortTocTitle: "Điều khiển lò & lưu trữ (Hình 24.2–24.3)",
-        sgkPages: "tr. 115",
-        minutes: 16,
+        title: "Bảng điều khiển vận hành SCADA lò PWR: Thanh điều khiển B₄C và dừng khẩn cấp SCRAM",
+        shortTocTitle: "Điều khiển lò PWR & SCRAM",
+        sgkPages: "tr. 115–116",
+        minutes: 15,
         phenomenonPrompt:
-          "Đối chiếu Sản phẩm Pha 1; điều chỉnh độ ngập thanh điều khiển chứa Bo/Cd để giữ k = 1 (ô Em có biết Hình 24.3) và tìm hiểu cấu tạo thiết bị lưu trữ nhiên liệu hạt nhân đã qua sử dụng (Hình 24.2).",
+          "Điều chỉnh độ sâu thanh điều khiển B₄C (0–100%), lưu lượng bơm làm mát và thử nút dừng lò khẩn cấp SCRAM trên bảng vận hành SCADA của lò PWR 3D.",
         evidencePrompt:
-          "Giải thích cơ chế giữ k = 1 bằng thanh điều khiển hấp thụ neutron nhiệt, phân biệt với chất làm chậm, và nêu cấu tạo bảo vệ nhiều lớp của thiết bị lưu trữ nhiên liệu Hình 24.2.",
+          "Giữ hệ số nhân hiệu dụng k = 1 khi thay đổi phụ tải điện và giải thích diễn biến thông lượng neutron, nhiệt độ tâm lò khi kích hoạt SCRAM.",
         activityKey: "reactor_control_concept",
         teacherTip:
-          "Dành 16 phút trên lớp: kết nối chu trình thứ nhất ở Pha 1 với tâm lò phản ứng (Hình 24.3) và phân tích thiết bị lưu trữ nhiên liệu đã qua sử dụng (Hình 24.2, có đồng vị ⁹⁰Sr, ¹³⁷Cs chu kì bán rã ~30 năm).",
-        teacherGuide: {
-          learningObjective:
-            "Giải thích được cơ chế điều chỉnh hệ số nhân neutron k = 1 bằng thanh điều khiển chứa Bo/Cd (Hình 24.3) và nguyên tắc thiết kế thiết bị lưu trữ nhiên liệu hạt nhân đã qua sử dụng có độ bền cao (Hình 24.2).",
-          projectorStrategy:
-            "Mở hộp Sản phẩm Pha 1 để nối từ chu trình thứ nhất vào tâm lò Hình 24.3, cho học sinh kéo thanh điều khiển xử lí khi k > 1 và quan sát sơ đồ thiết bị lưu trữ nhiên liệu Hình 24.2 (tường thép mạ nickel bọc quả cầu than chì, khe tản nhiệt, cửa hai lớp chốt kim loại).",
-          openQuestions: [
-            "Khi số neutron trong lò tăng quá nhiều (k > 1), hệ thống phải rút lên hay cho các thanh điều khiển chứa Bo/Cd ngập sâu vào khu vực nhiên liệu phân hạch?",
-            "Vì sao thiết bị lưu trữ thanh nhiên liệu đã qua sử dụng (Hình 24.2) phải dùng tường thép mạ nickel bọc than chì, cửa hai lớp và khe tản nhiệt để cất giữ hàng trăm năm?",
-          ],
-          commonMisconceptions:
-            "Học sinh hay nhầm thanh điều khiển dùng để “làm chậm neutron” hoặc tưởng nhiên liệu dùng xong là hết sạch tính phóng xạ. Cách gỡ: Chất làm chậm (mục 2 Hình 24.3) giảm tốc độ neutron, còn thanh điều khiển (mục 6) hấp thụ neutron thừa; thanh nhiên liệu cũ vẫn chứa ⁹⁰Sr, ¹³⁷Cs có T ≈ 30 năm tỏa nhiệt và phóng xạ mạnh.",
-          noVideoFallback:
-            "Sử dụng sơ đồ Hình 24.2 – Hình 24.3 SGK tr. 115 và mô phỏng điều khiển lò phản ứng ngay trên trang.",
-          completionCriteriaNote:
-            "Hoàn thành khi học sinh vận hành ổn định lò phản ứng và hoàn tất câu hỏi kiểm tra trên mô phỏng.",
-        },
+          "Cho học sinh thử tình huống phụ tải tăng/giảm và bấm SCRAM để thấy cơ cấu thanh điều khiển sập hoàn toàn trong 2 giây.",
       },
       {
         id: "b24-medicine",
         kind: "b24_medicine",
         phase: "in_class",
-        title: "Ứng dụng trong y học hạt nhân: Chẩn đoán hình ảnh và xạ trị",
-        shortTocTitle: "Y học hạt nhân",
+        title: "Hệ thống chụp cắt lớp PET-CT, Gamma Camera SPECT 3D và xạ trị nhắm đích",
+        shortTocTitle: "Máy chụp PET-CT & SPECT 3D",
         sgkPages: "tr. 116–117",
-        minutes: 15,
+        minutes: 14,
         phenomenonPrompt:
-          "Khảo sát cách chọn đồng vị đánh dấu (như ¹³¹₅₃I, ⁹⁹ᵐ₄₃Tc, ¹⁸₉F) có chu kì bán rã ngắn để ghi hình chức năng (SPECT, PET) hoặc tiêu diệt tế bào khối u.",
+          "Đưa giường phantom giải phẫu đánh dấu ¹⁸F-FDG / ⁹⁹ᵐTc / ¹³¹I vào vòng 28 module tinh thể LYSO của máy PET-CT 3D, quan sát cặp photon γ 511 keV bay ngược chiều 180° (vạch LOR) dựng ảnh cắt lớp và đối chiếu chế độ SPECT / xạ trị.",
         evidencePrompt:
-          "Giải thích tiêu chí chọn đồng vị chẩn đoán (chu kì bán rã ngắn, phát tia xuyên thoát ra ngoài cơ thể) khác với đồng vị xạ trị tại chỗ.",
+          "Giải thích vì sao dược chất chẩn đoán cần chu kì bán rã ngắn và phát tia γ xuyên thoát khỏi cơ thể, còn xạ trị tuyến giáp dùng tia β⁻ tầm ngắn của ¹³¹I.",
         activityKey: "nuclear_medicine",
         teacherTip:
-          "Dành 15 phút: kết nối trực tiếp chu kì bán rã T ở Bài 23 với bài toán giảm liều tồn lưu cho bệnh nhân.",
-        teacherGuide: {
-          learningObjective:
-            "Phân biệt được nguyên lí dùng đồng vị phóng xạ đánh dấu để chẩn đoán chức năng cơ quan (cần tia γ thoát ra ngoài để đầu thu ghi hình) và dùng bức xạ tiêu diệt tế bào ung thư trong xạ trị.",
-          projectorStrategy:
-            "Chiếu mô phỏng y học hạt nhân và cho học sinh chọn thử hai nguồn có đặc tính trái ngược để thấy ngay vì sao chẩn đoán không dùng nguồn phát thuần α chu kì dài.",
-          openQuestions: [
-            "Vì sao chụp X-quang chủ yếu cho ảnh cấu trúc xương/mô đặc, còn đưa dược chất phóng xạ như ¹³¹I hay ¹⁸F-FDG vào cơ thể lại cho biết hoạt động chuyển hóa của tuyến giáp hay khối u?",
-            "Vì sao dược chất phóng xạ đưa vào người bệnh bắt buộc phải có chu kì bán rã ngắn (vài giờ đến vài ngày)?",
-          ],
-          commonMisconceptions:
-            "Học sinh sợ mọi liều phóng xạ y học đều gây hại lâu dài vĩnh viễn. Cách gỡ: Nhấn mạnh liều chẩn đoán rất nhỏ và chu kì bán rã ngắn (ví dụ ¹⁸F chỉ 110 phút) kết hợp đào thải sinh học giúp hoạt độ giảm nhanh về mức nền.",
-          noVideoFallback:
-            "Sử dụng trực tiếp mô phỏng y học hạt nhân và bảng hồ sơ đồng vị ngay trên trang.",
-          completionCriteriaNote:
-            "Hoàn thành khi học sinh hoàn tất khảo sát chọn đồng vị chẩn đoán/xạ trị trên mô phỏng.",
-        },
+          "Bật mặt cắt vòng đầu dò LYSO để học sinh thấy rõ cửa sổ trùng phùng Δt < 5 ns xác định đường LOR mà không cần ống chuẩn trực chì.",
       },
       {
         id: "b24-bio-food",
         kind: "b24_bio_food",
         phase: "in_class",
-        title: "Ứng dụng trong công nghệ sinh học, nông nghiệp và bảo quản thực phẩm",
-        shortTocTitle: "Sinh học & bảo quản thực phẩm (Hình 24.5)",
+        title: "Buồng chiếu xạ công nghiệp ⁶⁰Co 3D: Khử trùng y tế và bảo quản nông sản",
+        shortTocTitle: "Buồng chiếu xạ ⁶⁰Co 3D",
         sgkPages: "tr. 117–118",
-        minutes: 14,
+        minutes: 12,
         phenomenonPrompt:
-          "Đối chiếu Hình 24.5 SGK tr. 118 (trái cây không chiếu xạ bị mốc hỏng vs trái cây đã chiếu xạ vẫn tươi), tìm hiểu đồng vị đánh dấu ³²P trong nông nghiệp và chọn giống đột biến.",
+          "Đóng cửa liên động an toàn (Interlock) để nâng khung nguồn ⁶⁰Co từ bể nước khử ion phát sáng xanh Cherenkov lên chiếu xạ băng tải thanh long, hạt giống và dụng cụ y tế; theo dõi nhãn liều kế kGy và đầu dò GM ở cửa ra.",
         evidencePrompt:
-          "Viết câu trả lời ngắn nêu bằng chứng cụ thể giải thích vì sao chiếu xạ giữ thực phẩm tươi lâu mà không làm thực phẩm nhiễm phóng xạ.",
+          "Kiểm chứng chỉ số 0 Bq dư trên đầu dò GM cửa ra và phân biệt chiếu xạ bằng tia γ với sự nhiễm bẩn chất phóng xạ.",
         activityKey: "radiation_applications",
         teacherTip:
-          "Dành 14 phút cuối tiết: yêu cầu học sinh trích dẫn rõ cơ chế chiếu tia từ ngoài (không trộn nguồn phóng xạ vào thực phẩm) trong câu tự luận ngắn.",
-        teacherGuide: {
-          learningObjective:
-            "Trình bày được ứng dụng đồng vị đánh dấu (như ³²P theo dõi hấp thụ phân bón), chiếu xạ tạo giống đột biến và giải thích khoa học vì sao thực phẩm chiếu xạ (Hình 24.5) an toàn, không mang tính phóng xạ.",
-          projectorStrategy:
-            "Chiếu khung đối chiếu trực quan Hình 24.5 (vải thiều sau 7 ngày bảo quản: mẫu đối chứng thâm mốc vs mẫu chiếu xạ tươi đỏ), sau đó cho học sinh viết 1–2 câu lập luận bằng chứng ngay trên phiếu.",
-          openQuestions: [
-            "Trên Hình 24.5, tác nhân nào trên vỏ quả vải đã bị chùm tia γ/electron tiêu diệt hoặc ức chế để quả không bị thối mốc nhanh?",
-            "Chiếu tia γ xuyên qua thùng trái cây giống với việc chiếu ánh sáng/tia X đi qua hay giống việc rắc bụi phóng xạ lên trái cây?",
-          ],
-          commonMisconceptions:
-            "Hiểu nhầm phổ biến nhất ngoài đời sống: “ăn trái cây chiếu xạ sẽ bị nhiễm phóng xạ”. Cách gỡ: Thực phẩm đi qua chùm tia bức xạ năng lượng kiểm soát (không kích hoạt hạt nhân thực phẩm và tuyệt đối không tiếp xúc với chất phóng xạ).",
-          noVideoFallback:
-            "Dùng sơ đồ đối chiếu Hình 24.5 SGK tr. 118, câu hỏi tự luận lưu localStorage và mô phỏng ứng dụng bức xạ trên trang.",
-          completionCriteriaNote:
-            "Hoàn thành khi học sinh lưu câu giải thích có bằng chứng cụ thể hoặc hoàn tất hoạt động mô phỏng ứng dụng bức xạ.",
-        },
+          "Mở thử khóa liên động Interlock để học sinh thấy khung nguồn ⁶⁰Co tự động hạ chìm ngay xuống bể nước che chắn sinh học.",
       },
       {
         id: "b24-after-transfer",
@@ -951,27 +833,11 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
         sgkPages: "tr. 118 · Vận dụng",
         minutes: 12,
         phenomenonPrompt:
-          "Đánh giá hồ sơ ứng dụng thực tế (chẩn đoán tuyến giáp, kiểm tra khuyết tật mối hàn công nghiệp, chiếu xạ nông sản xuất khẩu) và đối chiếu lại dự đoán Pha 1.",
+          "Đánh giá ba hồ sơ ứng dụng thực tế (kiểm tra khuyết tật mối hàn công nghiệp, chẩn đoán tuyến giáp, bảo quản nông sản xuất khẩu) và đối chiếu dự đoán Pha 1.",
         evidencePrompt:
-          "Chọn giải pháp bức xạ phù hợp dựa trên khả năng đâm xuyên, chu kì bán rã và an toàn bức xạ.",
+          "Chọn đúng giải pháp đồng vị – loại bức xạ cho từng hồ sơ và lưu kết quả vận dụng.",
         teacherTip:
-          "Giao sau giờ học (12 phút) để tổng hợp kiến thức liên bài B23–B24.",
-        teacherGuide: {
-          learningObjective:
-            "Lựa chọn đúng loại bức xạ và chu kì bán rã phù hợp cho từng bài toán công nghiệp, y tế, nông nghiệp thực tiễn.",
-          projectorStrategy:
-            "Dùng làm nhiệm vụ đánh giá sau giờ học; rà soát mức độ học sinh vận dụng liên thông đặc tính tia α, β, γ sang ứng dụng thực tế.",
-          openQuestions: [
-            "Để chụp ảnh kiểm tra vết nứt bên trong mối hàn ống thép dày ở công trường, ta cần nguồn phát tia α, β hay γ? Vì sao?",
-            "Sau bài học hôm nay, em giải thích thế nào với người thân về sự an toàn của vòng hơi quay tua-bin điện hạt nhân và trái cây chiếu xạ?",
-          ],
-          commonMisconceptions:
-            "Học sinh chọn tia α để soi mối hàn kim loại hoặc chọn đồng vị chu kì hàng trăm năm để tiêm chẩn đoán. Cách gỡ: Đối chiếu độ đâm xuyên và liều tích lũy sinh học.",
-          noVideoFallback:
-            "Phiếu đánh giá tương tác có phản hồi giải thích chi tiết và lưu localStorage.",
-          completionCriteriaNote:
-            "Hoàn thành khi học sinh trả lời chính xác câu hỏi tình huống vận dụng thực tiễn.",
-        },
+          "Tổng hợp kiến thức liên bài B23–B24 để đánh giá năng lực vận dụng.",
       },
     ],
   },
@@ -981,156 +847,82 @@ const RAW_CHAPTER4_LESSONS: readonly RawChapter4LessonSpec[] = [
     title: "Bài tập về vật lí hạt nhân",
     sgkPages: "SGK tr. 119–122",
     guidingQuestion:
-      "Từ hiện tượng tĩnh điện kế phóng điện và Bảng 25.1 đo độ phóng xạ theo thời gian, ta xác định chu kì bán rã và giải bài toán hạt nhân thế nào?",
+      "Từ hiện tượng tĩnh điện kế phóng điện, trạm đo Bảng 25.1 và phổ kế đa kênh MCA, ta xác định chu kì bán rã và giải bài toán hạt nhân thế nào?",
     hubHighlight:
-      "Tĩnh điện kế kim chỉ Hình 25.1, tự ước lượng T từ Bảng 25.1, cân bằng phương trình – năng lượng liên kết Eₗₖᵣ và liều dược chất ¹⁸F-FDG.",
+      "Tĩnh điện kế lá vàng 3D (Hình 25.1), trạm sinh đồng vị ¹³⁷ᵐBa + Scaler-Timer xử lí Bảng 25.1 và trạm phổ kế năng lượng đa kênh MCA.",
     lessonGoals: {
       knowledge:
-        "Hệ thống hóa và vận dụng tổng hợp kiến thức toàn Chương IV: cơ chế ion hóa không khí làm tĩnh điện kế mất điện tích (Hình 25.1), định luật bảo toàn A và Z, công thức độ hụt khối Δm, năng lượng liên kết Eₗₖ, năng lượng liên kết riêng Eₗₖᵣ = Eₗₖ/A và định luật phóng xạ H(t) = H₀·2^(−t/T) (SGK tr. 119–122).",
+        "Giải thích được hiện tượng tĩnh điện kế lá vàng mất điện tích do tác dụng ion hóa không khí của tia phóng xạ (Hình 25.1); xác định được chu kì bán rã thực nghiệm từ Bảng 25.1 và vận dụng thành thạo bảo toàn A, Z, độ hụt khối, năng lượng phản ứng và định luật phóng xạ (SGK tr. 119–122).",
       competence:
-        "Bác bỏ được giả thuyết sai về sự phóng điện của tĩnh điện kế Hình 25.1; tự đọc Bảng 25.1 để tìm khoảng kẹp H₀/2 và ước lượng chu kì bán rã T trước khi đối chiếu đường cong; giải được bài toán thực tiễn liều dược chất phóng xạ ¹³¹I và ¹⁸F-FDG (Bài 6 tr. 122).",
+        "Khóa dự đoán trước giờ học và thao tác trên Tĩnh điện kế lá vàng 3D (nạp điện, mở nguồn α/β/γ, chèn tờ giấy, kéo xa quá tầm bay α); đo phông nền, dựng đồ thị H(t) & ln H(t) tìm T ≈ 39,5 s trên trạm Scaler-Timer Bảng 25.1; đọc đỉnh động năng hạt trên phổ kế MCA để giải toán phản ứng.",
       quality:
-        "Trung thực khi tự ước lượng số liệu thực nghiệm trước khi xem lời giải; cẩn thận với chữ số có nghĩa và đơn vị đo.",
+        "Rèn tư duy thực nghiệm định lượng, chú trọng sai số thống kê và kiểm tra thứ nguyên đơn vị (amu, MeV, Bq, s) trong mọi phép tính.",
     },
     sections: [
       {
         id: "b25-electroscope",
         kind: "b25_electroscope",
         phase: "before",
-        title: "Hiện tượng tĩnh điện kế phóng điện khi đưa nguồn phóng xạ lại gần",
-        shortTocTitle: "Tĩnh điện kế (Hình 25.1)",
+        title: "Thí nghiệm tĩnh điện kế lá vàng 3D khảo sát tác dụng ion hóa của tia phóng xạ",
+        shortTocTitle: "Tĩnh điện kế lá vàng 3D",
         sgkPages: "tr. 119 · Hình 25.1",
-        minutes: 12,
+        minutes: 10,
         phenomenonPrompt:
-          "Quan sát Hình 25.1 SGK gồm nguồn phóng xạ (1), bản góp điện tích (2) và kim tĩnh điện kế (3): khi đưa nguồn (1) lại gần bản góp (2) của tĩnh điện kế đã tích điện, góc lệch của kim (3) giảm dần về 0.",
+          "Nạp điện cho tĩnh điện kế lá vàng 3D (góc xòe φ), mở màn chắn nguồn ²⁴¹Am (α) đặt gần núm cực đồng để quan sát đám mây ion không khí làm lá vàng cụp nhanh, rồi thử chèn 1 tờ giấy mỏng hoặc kéo nguồn ra xa > 5,5 cm.",
         evidencePrompt:
-          "Khóa dự đoán ban đầu, nhận diện đúng 3 bộ phận (1)–(2)–(3) trên Hình 25.1, giải thích bằng sự ion hóa không khí và dự đoán hiện tượng khi chắn tờ giấy.",
+          "Khóa dự đoán ban đầu kèm lí do, thực nghiệm chèn giấy / đổi khoảng cách trên tĩnh điện kế 3D và hoàn thành câu kiểm tra Pha 1.",
         teacherTip:
-          "Giao trước giờ học (12 phút). Mở đầu tiết bài tập bằng câu hỏi phản biện: nếu nguồn chỉ phát 1 loại hạt mang điện thì điều gì xảy ra khi đổi dấu điện tích tĩnh điện kế?",
-        teacherGuide: {
-          learningObjective:
-            "Giải thích đúng hiện tượng Bài 25.1 (Hình 25.1 SGK tr. 119): tia phóng xạ ion hóa không khí tạo cả ion dương và ion âm/electron tự do nên tĩnh điện kế tích điện dương hay âm đều bị trung hòa làm kim (3) trở về 0.",
-          projectorStrategy:
-            "Chiếu Hình 25.1 với đúng 3 kí hiệu (1) nguồn phóng xạ, (2) bản góp, (3) kim tĩnh điện kế; đặt câu hỏi phản biện bác bỏ giả thuyết “hạt mang điện từ nguồn bay trực tiếp sang trung hòa bản góp”.",
-          openQuestions: [
-            "Nếu giải thích sai rằng “nguồn (1) chỉ phát hạt mang điện dương bay tới trung hòa bản góp (2) đang tích điện âm”, thì khi tích điện DƯƠNG cho bản góp (2), kim (3) lẽ ra phải lệch tăng hay giảm?",
-            "Thực nghiệm cho thấy dù bản góp (2) tích điện dương hay âm thì kim (3) đều giảm về 0; điều đó chứng tỏ tia phóng xạ đã tác dụng gì lên lớp không khí quanh bản góp (2)?",
-          ],
-          commonMisconceptions:
-            "Học sinh hay tưởng bản thân điện tích của hạt α hay β từ nguồn bay vào trung hòa trực tiếp quả cầu/bản góp. Cách gỡ: Số hạt trực tiếp rất ít và chỉ mang 1 dấu điện; chính hàng vạn cặp ion (+ / −) sinh ra do ion hóa không khí mới trung hòa bản góp ở cả hai dấu điện tích.",
-          noVideoFallback:
-            "Hoàn thành trọn vẹn Pha 1 bằng sơ đồ tĩnh điện kế kim chỉ Hình 25.1 đúng kí hiệu (1)–(2)–(3), thao tác nhận diện và câu hỏi phản hồi trên trang.",
-          completionCriteriaNote:
-            "Chỉ ghi nhận hoàn thành khi học sinh đã khóa dự đoán + lí do, ghép đúng 3 kí hiệu (1)–(2)–(3) trên Hình 25.1 và trả lời đúng câu tự kiểm tra Pha 1.",
-        },
+          "Mở đầu tiết bài tập – thực hành bằng hiện tượng thực nghiệm trực quan Hình 25.1 SGK tr. 119.",
       },
       {
         id: "b25-table-25-1",
         kind: "b25_table_25_1",
         phase: "in_class",
-        title: "Phân tích Bảng 25.1 và tự ước lượng chu kì bán rã từ đồ thị H(t)",
-        shortTocTitle: "Bảng 25.1 & đồ thị H(t)",
+        title: "Trạm thực hành bộ sinh đồng vị ¹³⁷ᵐBa, Scaler-Timer & xử lí Bảng 25.1",
+        shortTocTitle: "Trạm Scaler-Timer & Bảng 25.1",
         sgkPages: "tr. 121 · Bảng 25.1",
-        minutes: 25,
+        minutes: 20,
         phenomenonPrompt:
-          "Đối chiếu Sản phẩm Pha 1; đọc 8 cặp số liệu thực nghiệm (t, H) trong Bảng 25.1 SGK tr. 121 (từ t = 0 s, H₀ = 151 Bq đến t = 360 s, H = 9 Bq) để tự tìm khoảng kẹp H₀/2 và ước lượng chu kì bán rã T.",
+          "Đặt chén mẫu chuẩn dưới ống đếm GM trong tháp chì giảm phông, kết nối máy đếm xung Scaler-Timer và màn hình Data Logger vẽ trực tiếp H(t) và ln H(t) cho 8 mốc đo của Bảng 25.1 (từ t = 0 s, H₀ = 151 Bq đến t = 360 s, H = 9 Bq).",
         evidencePrompt:
-          "Tự tính giá trị H₀/2 kèm đơn vị Bq, xác định hai mốc thời gian kẹp H₀/2 trên Bảng 25.1, nhập giá trị ước lượng T (s) và viết câu giải thích cách ước lượng.",
+          "Xác định mức H₀/2 = 75,5 Bq nằm giữa hai mốc 30 s – 60 s trên Bảng 25.1, tìm chu kì bán rã thực nghiệm T ≈ 39,5 s và phân tích sai số thống kê.",
         activityKey: "nuclear_physics_practice_lab",
         teacherTip:
-          "Dành 25 phút trên lớp: để học sinh ở chế độ Học sinh tự tính H₀/2 và ước lượng T trước; chỉ mở khung Lời giải chi tiết trong Chế độ Giáo viên sau khi cả lớp đã chốt số ước lượng.",
-        teacherGuide: {
-          learningObjective:
-            "Đọc thành thạo bảng số liệu thực nghiệm (t, H), tự xác định mức một nửa hoạt độ ban đầu H₀/2, kẹp khoảng thời gian và ước lượng chu kì bán rã T có tính đến thăng giáng thống kê thực nghiệm.",
-          projectorStrategy:
-            "Khi học sinh đang làm việc, bật “Xem như học sinh” để màn chiếu KHÔNG lộ sẵn con số T ≈ 39,5 s; sau 10 phút thu kết quả ước lượng của các nhóm rồi quay lại Chế độ Giáo viên mở khung Hướng dẫn giải chi tiết để chốt.",
-          openQuestions: [
-            "Tại t = 0 s, H₀ = 151 Bq thì một nửa độ phóng xạ ban đầu bằng bao nhiêu Bq và nằm giữa hai cột mốc thời gian nào của Bảng 25.1?",
-            "Vì sao nếu kiểm tra tiếp từ 60 s (55 Bq) đến 120 s (31 Bq) thì khoảng giảm một nửa lại xấp xỉ 60 s chứ không đúng bằng 40 s như đoạn đầu?",
-          ],
-          commonMisconceptions:
-            "Học sinh coi số đo thực nghiệm phải nằm khít tuyệt đối trên đường cong lí thuyết nên lúng túng khi tỉ số giữa các mốc không đều nhau. Cách gỡ: Nhắc lại Bảng 23.1 — phân rã có thăng giáng thống kê nên cần vẽ đường cong trơn đi gần đều qua toàn bộ 8 điểm đo.",
-          noVideoFallback:
-            "Dùng trực tiếp Bảng 25.1 chuẩn SGK tr. 121, phiếu tự ước lượng lưu localStorage và phòng thực hành vẽ đồ thị phân rã ngay trên trang.",
-          completionCriteriaNote:
-            "Hoàn thành khi học sinh tự nhập đúng H₀/2 = 75,5 Bq, chọn đúng khoảng 30 s – 60 s, nhập ước lượng T hợp lí kèm giải thích hoặc hoàn tất phòng thực hành đồ thị.",
-        },
+          "Cho học sinh đối chiếu đồ thị H(t) cong hàm mũ với đồ thị tuyến tính hóa ln H(t) trên màn hình Data Logger.",
       },
       {
         id: "b25-equations-energy",
         kind: "b25_equations_energy",
         phase: "in_class",
-        title: "Luyện tập phương trình phản ứng hạt nhân và năng lượng liên kết Eₗₖ, Eₗₖᵣ",
-        shortTocTitle: "Phương trình & năng lượng liên kết",
+        title: "Trạm phân tích phổ năng lượng hạt nhân đa kênh MCA gắn với giải toán phản ứng",
+        shortTocTitle: "Phổ kế MCA & giải toán phản ứng",
         sgkPages: "tr. 119–120",
-        minutes: 20,
+        minutes: 15,
         phenomenonPrompt:
-          "Vận dụng định luật bảo toàn số khối A, điện tích Z và công thức độ hụt khối Δm, năng lượng liên kết Eₗₖ, năng lượng liên kết riêng Eₗₖᵣ = Eₗₖ/A để giải hệ bài tập định lượng.",
+          "Đo phổ vạch động năng hạt phát ra (α, β, γ) và hạt nhân con giật lùi bằng đầu dò bán dẫn Silicon PIPS / HPGe nối máy phân tích biên độ đa kênh MCA, kết hợp cân bằng phương trình A/Z và tính năng lượng Q = Δm·931,5 MeV.",
         evidencePrompt:
-          "Hoàn thành cân bằng các phương trình phân rã α, β⁻, β⁺ và tính năng lượng liên kết riêng cho tối thiểu ba hạt nhân.",
+          "Đọc năng lượng đỉnh phổ trên con trỏ MCA, cân bằng đúng phương trình hạt nhân và kiểm chứng định luật bảo toàn động lượng – năng lượng toàn phần.",
         teacherTip:
-          "Dành 20 phút còn lại trên lớp: rèn kĩ năng kiểm tra đơn vị (amu, MeV/c², MeV) và mở khung Hướng dẫn giải Giáo viên khi chữa bài trên bảng.",
-        teacherGuide: {
-          learningObjective:
-            "Giải chính xác chuỗi bài tập cân bằng phương trình phóng xạ/phản ứng hạt nhân và tính Δm, Eₗₖ, Eₗₖᵣ = Eₗₖ/A với quy đổi 1 amu·c² ≈ 931,5 MeV.",
-          projectorStrategy:
-            "Chia lớp làm nhanh Phần A (phương trình) trong 8 phút và Phần B (năng lượng liên kết) trong 12 phút; bật Chế độ Giáo viên để đối chiếu từng bước thay số khi chốt đáp án.",
-          openQuestions: [
-            "Khi đề bài cho khối lượng nguyên tử trung hòa thay vì khối lượng hạt nhân trần, ở trường hợp nào số khối lượng electron ở hai vế tự triệt tiêu?",
-            "Một hạt nhân có Δm tính ra âm nghĩa là ta đã nhầm ở bước nào của công thức?",
-          ],
-          commonMisconceptions:
-            "Học sinh quên nhân c² hoặc quên nhân 931,5 MeV/amu khi đổi từ độ hụt khối Δm (amu) sang năng lượng liên kết Eₗₖ (MeV). Cách gỡ: Viết rõ hệ số 1 amu·c² = 931,5 MeV ngay trong dòng biến đổi.",
-          noVideoFallback:
-            "Sử dụng trực tiếp hai mô-đun luyện tập tương tác cân bằng phương trình và tính năng lượng liên kết trên trang.",
-          completionCriteriaNote:
-            "Hoàn thành khi học sinh giải đúng cả Phần A (cân bằng phương trình) và Phần B (tính năng lượng liên kết).",
-        },
+          "Cho học sinh di chuyển con trỏ kênh ROI trên màn hình MCA để đọc trực tiếp K_α và động năng giật lùi hạt nhân con K_Y.",
       },
       {
         id: "b25-after-transfer",
         kind: "b25_after_transfer",
         phase: "after",
-        title: "Kiểm tra, đánh giá: Bài toán dược chất phóng xạ ¹³¹₅₃I và ¹⁸₉F-FDG (Bài 6 tr. 122)",
-        shortTocTitle: "Kiểm tra, đánh giá (¹³¹I & ¹⁸F)",
+        title: "Kiểm tra, đánh giá: Bài toán tổng hợp dược chất phóng xạ y học và định tuổi",
+        shortTocTitle: "Kiểm tra, đánh giá",
         sgkPages: "tr. 121–122",
         minutes: 15,
         phenomenonPrompt:
-          "Giải quyết hai bài toán y học hạt nhân thực tiễn: (1) thời gian giảm độ phóng xạ mẫu ¹³¹₅₃I (T = 8,0 ngày) và (2) Bài 6 SGK tr. 122 về dược chất ¹⁸₉F-FDG chụp PET (T = 110 phút): hai bệnh nhân cùng cân nặng dùng FDG cùng đợt sản xuất, tiêm cách nhau 60 phút để đảm bảo độ phóng xạ lúc tiêm là 0,1 mCi/kg không đổi — xác định ai tiêm nhiều hơn và phần trăm lượng FDG nhiều hơn cần tiêm.",
+          "Giải quyết bài toán thực tiễn: tính thời gian giảm hoạt độ dược chất ¹³¹₅₃I và tỉ lệ hoạt độ chuẩn bị ban đầu cho hai ca chụp PET ¹⁸₉F-FDG cách nhau 60 phút.",
         evidencePrompt:
-          "Tính đúng thời gian t = 24 ngày cho mẫu ¹³¹₅₃I; xác định bệnh nhân tiêm sau 60 phút cần lượng FDG nhiều hơn khoảng 46% (và lập phương trình bắn phá ¹⁸₈O tạo ¹⁸₉F ở câu 6a).",
+          "Trình bày lời giải đúng đơn vị, đối chiếu dự đoán gốc ở Pha 1 và lưu kết quả tự đánh giá.",
         teacherTip:
-          "Giao sau giờ học (15 phút) để khép lại toàn Chương IV bằng đúng Bài 6 thực tế bệnh viện của SGK tr. 122.",
-        teacherGuide: {
-          learningObjective:
-            "Vận dụng linh hoạt công thức H(t) = H₀·2^(−t/T) cho bài toán tìm thời gian giảm độ phóng xạ ¹³¹I và bài toán thực tế chuẩn bị lượng dược chất ¹⁸F-FDG cho hai bệnh nhân tiêm cách nhau 60 phút (Bài 6 SGK tr. 122).",
-          projectorStrategy:
-            "Khi chữa Bài 6b tr. 122, bật Chế độ Giáo viên chiếu trục thời gian tổng quát: đợt thuốc sản xuất tại t = 0 → tiêm bệnh nhân 1 tại thời điểm t₁ → tiêm bệnh nhân 2 tại t₂ = t₁ + 60 phút. Vì nồng độ hoạt độ giảm theo 2^(−60/110) trong 60 phút chờ, để lúc tiêm cả hai đều nhận đúng 0,1 mCi/kg thì lượng FDG tiêm cho người thứ hai phải gấp 2^(60/110) ≈ 1,46 lần, tức nhiều hơn ≈ 46%.",
-          openQuestions: [
-            "Ở câu 6a (SGK tr. 122), bắn phá ¹⁸₈O bằng hạt tăng tốc tạo ra ¹⁸₉F kèm 1 neutron và tia γ: bảo toàn A và Z cho biết hạt được tăng tốc là hạt gì?",
-            "Ở câu 6b, không giả sử người thứ nhất tiêm ngay lúc vừa sản xuất xong (t₁ > 0 bất kì), vì sao tỉ số lượng FDG giữa hai người tiêm cách nhau 60 phút vẫn luôn bằng 2^(60/110) ≈ 1,46 (nhiều hơn ~46%)?",
-          ],
-          commonMisconceptions:
-            "Học sinh hay gán cứng thời điểm tiêm người thứ nhất trùng lúc sản xuất t = 0, hoặc nhầm tỉ số gấp 1,46 lần với phần trăm nhiều hơn ((1,46 − 1)×100% ≈ 46%). Cách gỡ: Viết rõ hai thời điểm tiêm t₁ và t₂ = t₁ + 60 phút và trừ đi 100% để ra phần trăm chênh lệch.",
-          noVideoFallback:
-            "Phiếu bài tập định lượng tương tác có lưu localStorage và khung lời giải chi tiết cho giáo viên.",
-          completionCriteriaNote:
-            "Hoàn thành khi học sinh giải đúng câu ¹³¹I (24 ngày) và câu 6b ¹⁸F-FDG SGK tr. 122 (người tiêm sau nhiều hơn ~46%).",
-        },
+          "Tổng kết toàn Chương IV trước kiểm tra định kì; nhấn mạnh ca tiêm muộn hơn phải chuẩn bị hoạt độ ban đầu lớn hơn theo hệ số 2^(Δt/T).",
       },
     ],
   },
-];
-
-export const CHAPTER4_LESSONS: readonly Chapter4LessonSpec[] = RAW_CHAPTER4_LESSONS.map(
-  (lesson) => ({
-    ...lesson,
-    sections: lesson.sections.map((sec) => ({
-      ...sec,
-      teacherGuide: buildDefaultTeacherGuide(sec),
-    })),
-  })
-);
+] as const;
 
 export function getChapter4Lesson(code?: string): Chapter4LessonSpec {
   const normalized = (code ?? "B21").trim().toUpperCase();
@@ -1306,38 +1098,18 @@ export function convertLessonDraftToTeachingPlan(
       });
     }
 
-    const guide = base.teacherGuide;
-    const objectiveText = (
-      ov?.phenomenonPrompt.trim() ? phenomenon : guide.learningObjective || phenomenon
-    ).slice(0, 3800);
-    const openQs = guide.openQuestions.join(" | ");
-    const teacherActionsText = [
-      `Phương án chiếu dạy: ${guide.projectorStrategy}`,
-      `Gợi ý tổ chức: ${tip}`,
-      `Câu hỏi gợi mở: ${openQs}`,
-      `Hiểu nhầm thường gặp & cách gỡ: ${guide.commonMisconceptions}`,
-    ]
-      .join("\n")
-      .slice(0, 3800);
-    const supportText = [
-      `SGK Vật lí 12 (${base.sgkPages}).`,
-      `Dự phòng khi chưa có video: ${guide.noVideoFallback}`,
-    ]
-      .join(" ")
-      .slice(0, 3800);
-
     activities.push({
       id: `${sample.code.toLowerCase()}-${base.id}`,
       phase: phaseMeta.planPhase,
       title,
       minutes: base.minutes,
-      objective: objectiveText,
-      instructions: `Khám phá: ${phenomenon}`.slice(0, 3800),
-      teacherActions: teacherActionsText,
-      studentActions: `Thực hiện hoạt động và ghi lại bằng chứng: ${evidence}`.slice(0, 3800),
+      objective: phenomenon,
+      instructions: `Khám phá: ${phenomenon}`,
+      teacherActions: tip,
+      studentActions: `Thực hiện hoạt động và ghi lại bằng chứng: ${evidence}`,
       product: evidence,
-      evaluation: guide.completionCriteriaNote.slice(0, 3800),
-      support: supportText,
+      evaluation: "Đối chiếu bằng chứng học sinh ghi nhận với tiêu chí vật lí của mục học.",
+      support: `SGK Vật lí 12 (${base.sgkPages})`,
       resources,
       activityType:
         phaseMeta.id === "before"
@@ -1345,31 +1117,8 @@ export function convertLessonDraftToTeachingPlan(
           : phaseMeta.id === "after"
             ? "application"
             : "knowledge",
-      assignment: `Giao nhiệm vụ (${base.minutes} phút · ${phaseMeta.shortLabel}): ${phenomenon}`.slice(
-        0,
-        3800
-      ),
-      implementation: `Học sinh thao tác trên học liệu/mô phỏng và lưu sản phẩm: ${evidence}`.slice(
-        0,
-        3800
-      ),
-      discussion: `Thảo luận theo câu hỏi gợi mở: ${openQs}. Gỡ hiểu nhầm: ${guide.commonMisconceptions}`.slice(
-        0,
-        3800
-      ),
-      conclusion: `Chốt kiến thức mục “${base.shortTocTitle}” (${base.sgkPages}) theo mục tiêu: ${guide.learningObjective}`.slice(
-        0,
-        3800
-      ),
     });
   }
-
-  const goalsParts = [
-    `Câu hỏi trung tâm: ${draft.guidingQuestion.trim() || sample.guidingQuestion}`,
-    sample.lessonGoals?.knowledge ? `Kiến thức: ${sample.lessonGoals.knowledge}` : "",
-    sample.lessonGoals?.competence ? `Năng lực: ${sample.lessonGoals.competence}` : "",
-    sample.lessonGoals?.quality ? `Phẩm chất: ${sample.lessonGoals.quality}` : "",
-  ].filter(Boolean);
 
   return {
     version: 1,
@@ -1383,21 +1132,17 @@ export function convertLessonDraftToTeachingPlan(
       draft.classNameNote.trim() ||
       `Bài ${sample.number}: ${sample.title} (${sample.sgkPages})`
     ).slice(0, 950),
-    goals: goalsParts.join("\n").slice(0, 5000),
+    goals: `Câu hỏi trung tâm: ${draft.guidingQuestion.trim() || sample.guidingQuestion}`.slice(
+      0,
+      5000
+    ),
     preparation:
-      "Đồng bộ trực tiếp từ chế độ Giáo viên trên Trang bài học (/hoc-lieu/truc-quan). Mọi mục đều có phương án dự phòng bằng sơ đồ SGK, bảng dữ liệu thật và mô phỏng trực tiếp khi phòng học chưa phát video.",
+      "Đồng bộ trực tiếp từ chế độ Soạn bản riêng trên Trang bài học (/hoc-lieu/truc-quan). Giáo viên kiểm tra thiết bị trình chiếu và phiếu ghi bằng chứng.",
     reflection:
-      "Đối chiếu dự đoán ban đầu đã khóa ở Pha 1 của học sinh với bằng chứng thu được ở Pha 2 và câu phản tư ở Pha 3 để điều chỉnh nhịp thảo luận trên lớp.",
+      "Rà soát các câu hỏi dự đoán trước giờ học của học sinh để điều chỉnh thời lượng thảo luận trên lớp.",
     activities,
     updatedAt: draft.updatedAt,
     flippedForm: "standard",
-    ...(sample.lessonGoals
-      ? {
-          knowledgeGoals: sample.lessonGoals.knowledge.slice(0, 5000),
-          competenceGoals: sample.lessonGoals.competence.slice(0, 5000),
-          qualityGoals: sample.lessonGoals.quality.slice(0, 5000),
-        }
-      : {}),
   };
 }
 
@@ -1467,40 +1212,35 @@ export function saveTeacherLessonDraftAndSyncPlan(
    ========================================================================== */
 
 export type B21ApparatusPartCode = "R" | "D" | "S" | "M";
+export type B22TrackPartCode = "1" | "2" | "3" | "4";
 
 export interface PreClassWorkData {
   readonly apparatusRoles?: Readonly<Partial<Record<B21ApparatusPartCode, string>>>;
   readonly selfCheckChoice?: string;
   readonly bringToClassQuestion?: string;
-  readonly b22TrackRoles?: Readonly<Partial<Record<"alpha" | "vertex" | "proton" | "oxygen", string>>>;
-  readonly b22BlackettChoice?: string;
+  readonly b22TrackRoles?: Readonly<Partial<Record<B22TrackPartCode, string>>>;
+  readonly b22AzChecked?: boolean;
   readonly b23Count5to10?: string;
   readonly b23Count15to20?: string;
-  readonly b24LoopRoles?: Readonly<Partial<Record<"primary" | "secondary" | "cooling", string>>>;
-  readonly b25PartRoles?: Readonly<Partial<Record<"p1" | "p2" | "p3", string>>>;
-  readonly b25PaperChoice?: string;
+  readonly b23GeigerTwoRunsDone?: boolean;
   readonly [key: string]: unknown;
-}
-
-export interface InClassWorkData {
-  readonly b24FoodEvidenceEssay?: string;
-  readonly b24FoodChecked?: boolean;
-  readonly b25HalfH0Input?: string;
-  readonly b25BracketChoice?: string;
-  readonly b25EstimatedTInput?: string;
-  readonly b25EstimateMethodNote?: string;
-  readonly b25TableChecked?: boolean;
 }
 
 export interface StructureSizeWorkData {
   readonly selectedElement?: string;
+  readonly inspectedElements?: readonly string[];
   readonly atomicRadiusInput?: string;
+  readonly atomicUnitChoice?: string;
   readonly nuclearRadiusInput?: string;
+  readonly nuclearUnitChoice?: string;
   readonly scaleExplanation?: string;
   readonly checked?: boolean;
 }
 
 export interface SymbolIsotopeWorkData {
+  readonly h1NeutronInput?: string;
+  readonly h2NeutronInput?: string;
+  readonly h3NeutronInput?: string;
   readonly targetNeutronInput?: string;
   readonly densityChoice?: string;
   readonly checked?: boolean;
@@ -1513,18 +1253,19 @@ export interface AfterClassWorkData {
   readonly alChoice?: string;
   readonly predictionReflection?: string;
   readonly checked?: boolean;
-  readonly b22AfterChoice?: string;
+  readonly submittedAt?: string;
   readonly b22NeutronCount?: string;
+  readonly b22AfterChoice?: string;
   readonly b22ReasonNote?: string;
   readonly b22Checked?: boolean;
-  readonly b24AfterChoice?: string;
-  readonly b25ElecChoice?: string;
-  readonly b25AfterDays?: string;
-  readonly b25F18ParticleChoice?: string;
-  readonly b25F18MoreWho?: string;
-  readonly b25F18PercentInput?: string;
-  readonly b25F18RatioInput?: string;
-  readonly b25AfterChecked?: boolean;
+  readonly b22SubmittedAt?: string;
+  readonly b23C14AgeYears?: string;
+  readonly b23C14AssumptionChoice?: string;
+  readonly b23SafetyActionChoice?: string;
+  readonly b23ReflectionNote?: string;
+  readonly b23AfterChecked?: boolean;
+  readonly b23SubmittedAt?: string;
+  readonly b23C14LabDone?: boolean;
 }
 
 export interface StudentLessonNotebook {
@@ -1534,15 +1275,13 @@ export interface StudentLessonNotebook {
   /** Dự đoán chốt lần đầu tiên — khóa giữ nguyên kể cả khi đoán sai để đối chiếu ở Pha 2 & Pha 3 */
   readonly initialPredictionChoice?: string;
   readonly initialPredictionReason?: string;
-  /** Kết quả thao tác nhỏ, câu tự kiểm tra và câu hỏi mang vào lớp ở Pha 1 (B21–B25) */
+  /** Kết quả nhận diện R-D-S-M, câu tự kiểm tra và câu hỏi mang vào lớp ở Pha 1 */
   readonly preClassWork?: PreClassWorkData;
-  /** Kết quả bài tập đọc bảng / tự luận ngắn trong giờ học (B24 Hình 24.5, B25 Bảng 25.1) */
-  readonly inClassWork?: InClassWorkData;
-  /** Kết quả bài tập đọc Bảng 21.1 & giải thích tỉ lệ phóng đại ở mục Cấu tạo – kích thước */
+  /** Kết quả đọc đủ 8 dòng Bảng 21.1 đúng đơn vị & giải thích tỉ lệ phóng đại */
   readonly structureSizeWork?: StructureSizeWorkData;
-  /** Kết quả bài tập nhanh N = A − Z & khối lượng riêng đồng vị ở mục Kí hiệu – đồng vị */
+  /** Kết quả khảo sát ba đồng vị ¹H, ²H, ³H bằng N = A − Z */
   readonly symbolIsotopeWork?: SymbolIsotopeWorkData;
-  /** Kết quả bài tập vận dụng Pha 3 (B21–B25) */
+  /** Kết quả nhiệm vụ vận dụng Pha 3 với lá nhôm ²⁷₁₃Al */
   readonly afterClassWork?: AfterClassWorkData;
   /** Ghi chú bằng chứng của từng mục theo section.id */
   readonly sectionNotes: Readonly<Record<string, string>>;
@@ -1559,7 +1298,7 @@ export const EMPTY_STUDENT_NOTEBOOK: StudentLessonNotebook = {
 
 /**
  * Ghi nhận dự đoán Pha 1 và KHÓA vĩnh viễn lần chốt đầu tiên vào
- * `initialPredictionChoice` / `initialPredictionReason` kể cả khi học sinh sửa lại sau đó.
+ * `initialPredictionChoice` / `initialPredictionReason` kể cả khi học sinh cập nhật ghi chú sau đó.
  */
 export function recordPreClassPrediction(
   current: StudentLessonNotebook,
@@ -1617,7 +1356,6 @@ export function loadStudentNotebook(code: NuclearPhysicsLessonCode): StudentLess
       initialPredictionChoice: initChoice,
       initialPredictionReason: initReason,
       preClassWork: asCleanObject<PreClassWorkData>(parsed.preClassWork),
-      inClassWork: asCleanObject<InClassWorkData>(parsed.inClassWork),
       structureSizeWork: asCleanObject<StructureSizeWorkData>(parsed.structureSizeWork),
       symbolIsotopeWork: asCleanObject<SymbolIsotopeWorkData>(parsed.symbolIsotopeWork),
       afterClassWork: asCleanObject<AfterClassWorkData>(parsed.afterClassWork),

@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import type { B21SectionInfographic, AnimatedCardSpec } from "@/data/infographic-reels-b21";
-import { Card3DSimulationCanvas, Scientist3DModelCanvas } from "./Canvas3DParticleEngine";
+import { Card3DSimulationCanvas } from "./canvas3d/Card3DSimulationCanvas";
+import { Scientist3DModelCanvas } from "./canvas3d/Scientist3DModelCanvas";
 import {
   getScientistsByLesson,
   ScientistPortraitBust,
