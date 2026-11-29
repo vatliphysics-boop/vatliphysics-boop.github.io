@@ -2,6 +2,10 @@
 import Link from "next/link";
 import { CHAPTER4_LESSONS, type Chapter4LessonSpec } from "@/lib/chapter4-lessons";
 import { SGK_TABLE_25_1 } from "@/lib/sgk-b25-decay";
+import {
+  V3_APPARATUS_STATION_CATALOG,
+  buildStationStudioUrl,
+} from "@/simulations-v3/core/ApparatusRegistry";
 import styles from "./NuclearLabManual.module.css";
 
 function LessonCardVisual({ lesson }: { readonly lesson: Chapter4LessonSpec }) {
@@ -287,6 +291,134 @@ export function Chapter4Hub() {
             );
           })}
         </ol>
+      </section>
+
+      <section
+        aria-labelledby="dual-modality-suite-heading"
+        data-testid="chapter4-dual-modality-suite"
+        style={{
+          marginTop: "8px",
+          marginBottom: "24px",
+          padding: "18px 20px",
+          background: "#f8fafc",
+          border: "1px solid #d0d7de",
+          borderRadius: "4px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            gap: "12px",
+            paddingBottom: "12px",
+            marginBottom: "14px",
+            borderBottom: "1px solid #e2e8f0",
+          }}
+        >
+          <div>
+            <p className={styles.hubChapterLabel} style={{ marginBottom: "4px" }}>
+              HỆ SINH THÁI HỌC LIỆU KÉP V3 · 36 MÔ PHỎNG TƯƠNG TÁC ĐỒNG BỘ
+            </p>
+            <h2
+              id="dual-modality-suite-heading"
+              style={{ margin: 0, fontSize: "19px", fontWeight: 700, color: "#161616" }}
+            >
+              18 Trạm Thiết bị Thực nghiệm 3D (PBR) &amp; 18 Sơ đồ Nguyên lí 2D (SGK &amp; Đề thi)
+            </h2>
+            <p style={{ margin: "4px 0 0", fontSize: "13.5px", color: "#525252" }}>
+              Mỗi trạm thí nghiệm có đầy đủ 3 chế độ xem dùng chung một bộ giải vật lí: Thiết bị 3D tách rời linh kiện, Sơ đồ nguyên lí phẳng 2D xuất ảnh PNG nét cao và Đối chiếu song song 3D + 2D.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <Link
+              href="/hoc-lieu?type=sim3d#tra-cuu-hoc-lieu-le"
+              className={`${styles.cdsBtn} ${styles.cdsBtnPrimary} ${styles.cdsBtnSmall}`}
+            >
+              Lọc 18 Thiết bị 3D ↓
+            </Link>
+            <Link
+              href="/hoc-lieu?type=sim2d#tra-cuu-hoc-lieu-le"
+              className={`${styles.cdsBtn} ${styles.cdsBtnSmall}`}
+            >
+              Lọc 18 Sơ đồ 2D ↓
+            </Link>
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))",
+            gap: "10px",
+          }}
+        >
+          {V3_APPARATUS_STATION_CATALOG.map((station, index) => (
+            <div
+              key={station.stationId}
+              data-testid={`hub-station-card-${station.stationId}`}
+              style={{
+                padding: "12px 14px",
+                background: "#ffffff",
+                border: "1px solid #e0e0e0",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: "10px",
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontSize: "11.5px",
+                    color: "#525252",
+                    marginBottom: "4px",
+                  }}
+                >
+                  <strong style={{ color: "#0f62fe" }}>
+                    Trạm {String(index + 1).padStart(2, "0")} · {station.lessonCode}
+                  </strong>
+                  <span>{station.sourceBook.split(",")[0]}</span>
+                </div>
+                <div style={{ fontSize: "13.5px", fontWeight: 700, color: "#161616", lineHeight: 1.35 }}>
+                  {station.titleVi}
+                </div>
+                <div style={{ fontSize: "12px", color: "#525252", marginTop: "4px", lineHeight: 1.4 }}>
+                  2D: {station.title2dVi}
+                </div>
+              </div>
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                <Link
+                  href={buildStationStudioUrl(station, "3d")}
+                  className={`${styles.cdsBtn} ${styles.cdsBtnPrimary} ${styles.cdsBtnSmall}`}
+                  style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
+                >
+                  Thiết bị 3D ↗
+                </Link>
+                <Link
+                  href={buildStationStudioUrl(station, "2d")}
+                  className={`${styles.cdsBtn} ${styles.cdsBtnSmall}`}
+                  style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
+                >
+                  Sơ đồ 2D ↗
+                </Link>
+                <Link
+                  href={buildStationStudioUrl(station, "split")}
+                  className={`${styles.cdsBtn} ${styles.cdsBtnGhost} ${styles.cdsBtnSmall}`}
+                  style={{ minHeight: "32px", padding: "4px 8px", fontSize: "12px" }}
+                >
+                  3D + 2D ↗
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );

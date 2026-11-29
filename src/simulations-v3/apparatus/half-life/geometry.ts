@@ -1,14 +1,18 @@
 /**
  * Three.js 3D laboratory setup for Radioactive Half-Life & Activity H(t) (< 390 lines):
- * Cutaway Lead Castle + InstancedMesh 3D Sample Crystal Lattice + Vertical End-Window GM Tube +
- * Coaxial BNC Cable + Digital Scaler & Real-Time N(t)/H(t) (Bq) Recorder.
+ * Interlocking Lead Shield Castle (`createLeadShieldCastle`) + Leaded Viewport (`createViewPortWindow`) +
+ * InstancedMesh 3D Sample Crystal Lattice + Vertical End-Window GM Tube + Coaxial BNC (`createCoaxialCable`) +
+ * Digital Scaler-Timer & Real-Time N(t)/H(t) (Bq) Recorder + Exploded View (`createExplodedRigController`).
  */
 
 import * as THREE from "three";
 import {
-  createBncCable,
+  createCoaxialCable,
+  createExplodedRigController,
   createInstancedParticlePool,
+  createLeadShieldCastle,
   createOpticalBench,
+  createViewPortWindow,
   tagPartGroup,
 } from "../../core/hardware-primitives";
 import type { BuiltV3Scene } from "../../core/webgl-stage";
@@ -17,7 +21,7 @@ import {
   getRecentDecayedParticles,
   type HalfLifeEnsemble,
 } from "../../physics/half-life-engine";
-import type { HalfLifeChartMode } from "./parts";
+import { HALF_LIFE_COMPONENTS, type HalfLifeChartMode } from "./parts";
 
 export interface HalfLifeSceneSyncState {
   readonly ensemble: HalfLifeEnsemble;
@@ -36,7 +40,13 @@ const COLOR_FLASH = new THREE.Color(0x34d399);
 const COLOR_DAUGHTER = new THREE.Color(0x475569);
 const COLOR_RAY = new THREE.Color(0xfde047);
 
-function addAt(parent: THREE.Object3D, mesh: THREE.Object3D, x: number, y: number, z: number) {
+function addAt<T extends THREE.Object3D>(
+  parent: THREE.Object3D,
+  mesh: T,
+  x: number,
+  y: number,
+  z: number,
+): T {
   mesh.position.set(x, y, z);
   parent.add(mesh);
   return mesh;
@@ -49,14 +59,22 @@ function createDynamicCanvasMaterial(
   draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
 ): { material: THREE.Material; refresh: () => void; dispose: () => void } {
   if (typeof document === "undefined") {
-    return { material: new THREE.MeshBasicMaterial({ color: fallbackHex }), refresh: () => {}, dispose: () => {} };
+    return {
+      material: new THREE.MeshBasicMaterial({ color: fallbackHex }),
+      refresh: () => {},
+      dispose: () => {},
+    };
   }
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    return { material: new THREE.MeshBasicMaterial({ color: fallbackHex }), refresh: () => {}, dispose: () => {} };
+    return {
+      material: new THREE.MeshBasicMaterial({ color: fallbackHex }),
+      refresh: () => {},
+      dispose: () => {},
+    };
   }
   draw(ctx, w, h);
   const tex = new THREE.CanvasTexture(canvas);
@@ -76,65 +94,148 @@ export function createHalfLifeSceneRig(initial: HalfLifeSceneSyncState): HalfLif
   let current = initial;
   let selectedPartId: string | null = null;
 
-  root.add(createOpticalBench(9.4, 4.8, -1.72));
+  root.add(createOpticalBench(9.6, 4.9, -1.72));
 
-  // 1. Cutaway Lead Castle (at x = -2.05)
+  // 1. Interlocking V-joint Lead Shield Castle (`createLeadShieldCastle` + `createViewPortWindow`)
   const castleGroup = new THREE.Group();
   castleGroup.position.set(-2.05, 0, 0);
-  const leadMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.64, metalness: 0.56, side: THREE.DoubleSide });
+  const leadMat = new THREE.MeshStandardMaterial({
+    color: 0x475569,
+    roughness: 0.64,
+    metalness: 0.58,
+    side: THREE.DoubleSide,
+  });
   addAt(castleGroup, new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.46, 0.34, 32), leadMat), 0, -1.55, 0);
 
+  // Rear/side cutaway castle rings via `createLeadShieldCastle`
+  const castleCutawayRings = createLeadShieldCastle(0.98, 2.16, 5, true);
+  castleCutawayRings.position.set(0, -1.38, 0);
+  castleCutawayRings.rotation.y = Math.PI * 0.18;
+  castleGroup.add(castleCutawayRings);
+
+  // Full closed castle shell + leaded quartz viewport window when cutaway is OFF
   const castleFrontDoor = new THREE.Group();
-  for (let tier = 0; tier < 4; tier++) {
-    const rOut = 1.24 - (tier % 2) * 0.03;
-    const yCenter = -1.12 + tier * 0.54;
-    addAt(castleGroup, new THREE.Mesh(new THREE.CylinderGeometry(rOut, rOut, 0.5, 28, 1, false, Math.PI * 0.4, Math.PI * 1.2), leadMat), 0, yCenter, 0);
-    addAt(castleFrontDoor, new THREE.Mesh(new THREE.CylinderGeometry(rOut + 0.005, rOut + 0.005, 0.5, 20, 1, false, -Math.PI * 0.4, Math.PI * 0.8), leadMat.clone()), 0, yCenter, 0);
-  }
-  addAt(castleFrontDoor, new THREE.Mesh(new THREE.CylinderGeometry(1.26, 1.26, 0.1, 32), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })), 0, -0.32, 0);
+  const fullCastleRings = createLeadShieldCastle(0.985, 2.16, 5, false);
+  fullCastleRings.position.set(0, -1.38, 0);
+  castleFrontDoor.add(fullCastleRings);
+  const leadedViewport = createViewPortWindow(0.42, 0.08, 8, 0xd4a44c);
+  addAt(castleFrontDoor, leadedViewport, 0, -0.35, 1.24);
+  addAt(
+    castleFrontDoor,
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(1.26, 1.26, 0.08, 32),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }),
+    ),
+    0,
+    0.76,
+    0,
+  );
   castleGroup.add(castleFrontDoor);
-  addAt(castleGroup, new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.12, 28), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })), 0, -1.32, 0);
+  addAt(
+    castleGroup,
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 0.95, 0.12, 28),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }),
+    ),
+    0,
+    -1.32,
+    0,
+  );
   tagPartGroup(castleGroup, "lead-castle");
   root.add(castleGroup);
 
-  // 2. 3D Sample Crystal Lattice on Brass Planchet
+  // 2. 3D Isotope Sample Crystal Lattice on Brass Planchet Holder
   const crystalGroup = new THREE.Group();
   crystalGroup.position.set(-2.05, -0.58, 0);
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a44c, roughness: 0.3, metalness: 0.82 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a44c, roughness: 0.28, metalness: 0.84 });
   addAt(crystalGroup, new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.28, 20), brassMat), 0, -0.62, 0);
   addAt(crystalGroup, new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.72, 0.08, 28), brassMat), 0, -0.46, 0);
 
   const crystalPool = createInstancedParticlePool(343, 0.062, 0xf97316, 10);
-  const trackedRing = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 10, 28), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+  const trackedRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.115, 0.022, 10, 28),
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee }),
+  );
   const decayRayPool = createInstancedParticlePool(36, 0.035, 0xfde047, 8);
   crystalGroup.add(crystalPool.mesh, trackedRing, decayRayPool.mesh);
   tagPartGroup(crystalGroup, "sample-crystal");
   root.add(crystalGroup);
 
-  // 3. Vertical End-Window GM Detector
+  // 3. Vertical End-Window GM Detector Probe
   const gmGroup = new THREE.Group();
   gmGroup.position.set(-2.05, 0.92, 0);
-  const gmCathodeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.84, roughness: 0.25, side: THREE.DoubleSide });
-  gmGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.42, 24, 1, true, Math.PI * 0.35, Math.PI * 1.3), gmCathodeMat));
+  const gmCathodeMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    metalness: 0.86,
+    roughness: 0.24,
+    side: THREE.DoubleSide,
+  });
+  gmGroup.add(
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.42, 1.42, 24, 1, true, Math.PI * 0.35, Math.PI * 1.3),
+      gmCathodeMat,
+    ),
+  );
 
-  const gmFrontCover = new THREE.Mesh(new THREE.CylinderGeometry(0.422, 0.422, 1.42, 18, 1, true, -Math.PI * 0.35, Math.PI * 0.7), gmCathodeMat.clone());
+  const gmFrontCover = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.422, 0.422, 1.42, 18, 1, true, -Math.PI * 0.35, Math.PI * 0.7),
+    gmCathodeMat.clone(),
+  );
   gmGroup.add(gmFrontCover);
-  gmGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.34, 24), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, roughness: 0.1, depthWrite: false })));
-  addAt(gmGroup, new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.04, 24), new THREE.MeshStandardMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.82 })), 0, -0.7, 0);
-  gmGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.28, 12), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.45 })));
+  gmGroup.add(
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.4, 0.4, 1.34, 24),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.24,
+        roughness: 0.1,
+        depthWrite: false,
+      }),
+    ),
+  );
+  addAt(
+    gmGroup,
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.41, 0.41, 0.04, 24),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.82 }),
+    ),
+    0,
+    -0.7,
+    0,
+  );
+  gmGroup.add(
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 1.28, 12),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.45 }),
+    ),
+  );
   addAt(gmGroup, new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.14, 24), gmCathodeMat), 0, 0.74, 0);
 
-  const gmIonGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.22, 18), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, depthWrite: false }));
+  const gmIonGlow = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.32, 1.22, 18),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, depthWrite: false }),
+  );
   gmGroup.add(gmIonGlow);
   tagPartGroup(gmGroup, "end-window-gm");
   root.add(gmGroup);
 
-  // 4. Coaxial BNC Cable
-  const cableGroup = createBncCable([[-2.05, 1.74, 0], [-1.55, 2.15, 0.25], [-0.55, 1.35, 0.65], [0.25, -0.65, 0.92], [0.82, -0.82, 0.95]], 0.042, 0x0f172a);
+  // 4. Coaxial BNC Cable (`createCoaxialCable`) to Real-Time Scaler-Timer
+  const cableGroup = createCoaxialCable(
+    [
+      [-2.05, 1.74, 0],
+      [-1.55, 2.15, 0.25],
+      [-0.55, 1.35, 0.65],
+      [0.25, -0.65, 0.92],
+      [0.82, -0.82, 0.95],
+    ],
+    0.04,
+    0x0f172a,
+  );
   tagPartGroup(cableGroup, "bnc-signal-link");
   root.add(cableGroup);
 
-  // 5. Digital Scaler & Bq Meter
+  // 5. Real-Time Digital Scaler-Timer & Bq Activity Meter
   const scalerScreen = createDynamicCanvasMaterial(420, 240, 0x051824, (ctx, w, h) => {
     const snap = evaluateHalfLifeAtTime(current.ensemble, current.timeSec);
     ctx.fillStyle = "#06111e";
@@ -144,7 +245,7 @@ export function createHalfLifeSceneRig(initial: HalfLifeSceneSyncState): HalfLif
     ctx.strokeRect(6, 6, w - 12, h - 12);
     ctx.fillStyle = "#94a3b8";
     ctx.font = "bold 19px system-ui, sans-serif";
-    ctx.fillText("DIGITAL SCALER · HOẠT ĐỘ H(t)", 20, 34);
+    ctx.fillText("SCALER-TIMER · N(t) & HOẠT ĐỘ H(t)", 20, 34);
     ctx.fillStyle = "#fde047";
     ctx.font = "bold 24px monospace";
     ctx.fillText(`t = ${snap.timeSec.toFixed(1)} s  (${snap.elapsedHalfLives.toFixed(2)} T)`, 20, 74);
@@ -179,9 +280,18 @@ export function createHalfLifeSceneRig(initial: HalfLifeSceneSyncState): HalfLif
     ctx.strokeRect(6, 6, w - 12, h - 12);
     ctx.fillStyle = "#6ee7b7";
     ctx.font = "bold 18px system-ui, sans-serif";
-    ctx.fillText(current.chartMode === "N" ? "BĂNG GHI N(t) = N₀·2^(−t/T)" : "BĂNG GHI H(t) = H₀·2^(−t/T) (Bq)", 18, 32);
+    ctx.fillText(
+      current.chartMode === "N"
+        ? "BĂNG GHI N(t) = N₀·2^(−t/T)"
+        : "BĂNG GHI H(t) = H₀·2^(−t/T) (Bq)",
+      18,
+      32,
+    );
 
-    const pL = 32, pT = 48, pw = w - 50, ph = h - 76;
+    const pL = 32,
+      pT = 48,
+      pw = w - 50,
+      ph = h - 76;
     ctx.strokeStyle = "#1e293b";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(pL, pT, pw, ph);
@@ -218,9 +328,28 @@ export function createHalfLifeSceneRig(initial: HalfLifeSceneSyncState): HalfLif
   const recorderGroup = new THREE.Group();
   recorderGroup.position.set(2.95, 0.35, -0.05);
   addAt(recorderGroup, new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.42, 1.35), chassisMat.clone()), 0, 0.35, 0);
-  addAt(recorderGroup, new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.08), recorderScreen.material), 0, 0.38, 0.69);
+  addAt(
+    recorderGroup,
+    new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.08), recorderScreen.material),
+    0,
+    0.38,
+    0.69,
+  );
   tagPartGroup(recorderGroup, "nt-ht-recorder");
   root.add(recorderGroup);
+
+  const explodedRig = createExplodedRigController(
+    root,
+    {
+      "sample-crystal": crystalGroup,
+      "lead-castle": castleGroup,
+      "end-window-gm": gmGroup,
+      "bnc-signal-link": cableGroup,
+      "digital-scaler": scalerGroup,
+      "nt-ht-recorder": recorderGroup,
+    },
+    HALF_LIFE_COMPONENTS,
+  );
 
   function syncLatticeAndScreens() {
     const { ensemble, timeSec, trackedIndex } = current;
@@ -230,10 +359,19 @@ export function createHalfLifeSceneRig(initial: HalfLifeSceneSyncState): HalfLif
 
     for (let i = 0; i < ensemble.particles.length; i++) {
       const p = ensemble.particles[i];
-      const px = p.gx * spread, py = p.gy * spread * 0.78, pz = p.gz * spread;
+      const px = p.gx * spread,
+        py = p.gy * spread * 0.78,
+        pz = p.gz * spread;
       const undecayed = p.decayTimeSec > timeSec;
       const flashing = !undecayed && timeSec - p.decayTimeSec <= 0.36;
-      crystalPool.setParticle(i, px, py, pz, flashing ? baseScale * 1.32 : undecayed ? baseScale : baseScale * 0.84, flashing ? COLOR_FLASH : undecayed ? COLOR_PARENT : COLOR_DAUGHTER);
+      crystalPool.setParticle(
+        i,
+        px,
+        py,
+        pz,
+        flashing ? baseScale * 1.32 : undecayed ? baseScale : baseScale * 0.84,
+        flashing ? COLOR_FLASH : undecayed ? COLOR_PARENT : COLOR_DAUGHTER,
+      );
       if (i === safeTracked) trackedRing.position.set(px, py, pz);
     }
     crystalPool.hideFrom(ensemble.particles.length);
@@ -244,12 +382,20 @@ export function createHalfLifeSceneRig(initial: HalfLifeSceneSyncState): HalfLif
     for (const p of recent) {
       if (rayCount >= decayRayPool.capacity) break;
       const prog = Math.min(1, Math.max(0, (timeSec - p.decayTimeSec) / 0.36));
-      decayRayPool.setParticle(rayCount++, p.gx * spread * (1 - prog * 0.45), p.gy * spread * 0.78 + prog * 1.25, p.gz * spread * (1 - prog * 0.45), 1.15, COLOR_RAY);
+      decayRayPool.setParticle(
+        rayCount++,
+        p.gx * spread * (1 - prog * 0.45),
+        p.gy * spread * 0.78 + prog * 1.25,
+        p.gz * spread * (1 - prog * 0.45),
+        1.15,
+        COLOR_RAY,
+      );
     }
     decayRayPool.hideFrom(rayCount);
     decayRayPool.commit(rayCount);
 
-    (gmIonGlow.material as THREE.MeshBasicMaterial).opacity = recent.length > 0 ? Math.min(0.62, 0.22 + recent.length * 0.12) : 0;
+    (gmIonGlow.material as THREE.MeshBasicMaterial).opacity =
+      recent.length > 0 ? Math.min(0.62, 0.22 + recent.length * 0.12) : 0;
     scalerScreen.refresh();
     recorderScreen.refresh();
   }
@@ -286,7 +432,11 @@ export function createHalfLifeSceneRig(initial: HalfLifeSceneSyncState): HalfLif
       root,
       setCutaway: (enabled: boolean) => {
         castleFrontDoor.visible = !enabled;
+        castleCutawayRings.visible = enabled;
         gmFrontCover.visible = !enabled;
+      },
+      setExploded: (amount: number) => {
+        explodedRig.setExploded(amount);
       },
       setSelectedPart: applyHighlight,
       onFrame: (_dt: number, elapsedSec: number) => {

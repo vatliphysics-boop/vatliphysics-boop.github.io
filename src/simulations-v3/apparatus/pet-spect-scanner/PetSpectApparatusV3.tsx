@@ -22,6 +22,7 @@ import {
   PET_SPECT_COMPONENTS,
   type PetSpectCameraMode,
 } from "./parts";
+import { PetDiagnosticPovOverlay, sliceCellBg } from "./PetDiagnosticPovOverlay";
 import { PetSpectFallbackDiagram } from "./PetSpectFallbackDiagram";
 
 export interface PetSpectApparatusV3Props {
@@ -31,6 +32,7 @@ export interface PetSpectApparatusV3Props {
 interface PersistedPetUiState {
   readonly activeCamera: PetSpectCameraMode;
   readonly cutaway: boolean;
+  readonly exploded: boolean;
   readonly petAcquired: boolean;
   readonly spectInspected: boolean;
   readonly therapyInspected: boolean;
@@ -40,24 +42,20 @@ function parsePersistedPetUi(raw: unknown, fallback: PersistedPetUiState): Persi
   if (!raw || typeof raw !== "object") return fallback;
   const r = raw as Record<string, unknown>;
   const cam =
-    r.activeCamera === "overview" || r.activeCamera === "cutaway" || r.activeCamera === "instrument"
+    r.activeCamera === "overview" ||
+    r.activeCamera === "cutaway" ||
+    r.activeCamera === "exploded" ||
+    r.activeCamera === "instrument"
       ? r.activeCamera
       : fallback.activeCamera;
   return {
     activeCamera: cam,
     cutaway: typeof r.cutaway === "boolean" ? r.cutaway : fallback.cutaway,
+    exploded: typeof r.exploded === "boolean" ? r.exploded : fallback.exploded,
     petAcquired: Boolean(r.petAcquired),
     spectInspected: Boolean(r.spectInspected),
     therapyInspected: Boolean(r.therapyInspected),
   };
-}
-
-function sliceCellBg(norm: number): string {
-  const u = Math.max(0, Math.min(1, norm));
-  if (u < 0.2) return "#082f49";
-  if (u < 0.55) return "#0284c7";
-  if (u < 0.8) return "#f59e0b";
-  return "#ef4444";
 }
 
 export function PetSpectApparatusV3({ onProgress }: PetSpectApparatusV3Props) {
@@ -66,6 +64,7 @@ export function PetSpectApparatusV3({ onProgress }: PetSpectApparatusV3Props) {
     {
       activeCamera: "cutaway",
       cutaway: true,
+      exploded: false,
       petAcquired: false,
       spectInspected: false,
       therapyInspected: false,
@@ -157,17 +156,21 @@ export function PetSpectApparatusV3({ onProgress }: PetSpectApparatusV3Props) {
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
       <ApparatusViewportV3
         apparatusId="b24-pet-spect"
-        title="Hệ Thống Chụp Cắt Lớp PET-CT (28 Mô-đun LYSO) & Gamma Camera SPECT 3D"
-        subtitle="Khảo sát hủy cặp β⁺ phát 2 photon 511 keV ngược chiều 180°, ống chuẩn trực chì SPECT ⁹⁹ᵐTc và xạ trị đích ¹³¹I / ²²³Ra"
+        title="Hệ Thống Chụp Cắt Lớp PET-CT (28 Khối LYSO+SiPM) & Gamma Camera SPECT 3D"
+        subtitle="Khảo sát hủy cặp β⁺ phát 2 photon 511 keV ngược chiều 180°, ống chuẩn trực chì tổ ong SPECT ⁹⁹ᵐTc và xạ trị đích ¹³¹I / ²²³Ra"
         cameraPresets={PET_SPECT_CAMERA_PRESETS}
         activeCamera={persisted.activeCamera}
         onCameraChange={(mode) => setPersisted((p) => ({ ...p, activeCamera: mode }))}
         cutaway={persisted.cutaway}
         onCutawayChange={(cut) => setPersisted((p) => ({ ...p, cutaway: cut }))}
+        exploded={persisted.exploded}
+        onExplodedChange={(exp) => setPersisted((p) => ({ ...p, exploded: exp }))}
         components={PET_SPECT_COMPONENTS}
         selectedPartId={selectedPartId}
         onSelectPart={setSelectedPartId}
         buildScene={buildScene}
+        povTitle="Trạm Bác sĩ Chẩn đoán: Sinogram & Cắt lớp Axial"
+        renderPovOverlay={() => <PetDiagnosticPovOverlay data={data} maxGrid={maxGrid} />}
         fallbackDiagram={
           <PetSpectFallbackDiagram
             data={data}
@@ -256,7 +259,6 @@ export function PetSpectApparatusV3({ onProgress }: PetSpectApparatusV3Props) {
         ]}
       />
 
-      {/* Mode Switcher + Couch / Decay Controls + Live Workstation 2D Slice */}
       <div
         style={{
           background: "#0f172a",
@@ -391,7 +393,15 @@ export function PetSpectApparatusV3({ onProgress }: PetSpectApparatusV3Props) {
             <button
               type="button"
               onClick={() => setRunning((r) => !r)}
-              style={{ padding: "6px 11px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", border: "1px solid #334155", background: "#1e293b", color: "#e2e8f0" }}
+              style={{
+                padding: "6px 11px",
+                borderRadius: "6px",
+                fontSize: "12px",
+                cursor: "pointer",
+                border: "1px solid #334155",
+                background: "#1e293b",
+                color: "#e2e8f0",
+              }}
             >
               {running ? "Tạm dừng thu nhận" : "Tiếp tục thu nhận"}
             </button>
@@ -405,38 +415,92 @@ export function PetSpectApparatusV3({ onProgress }: PetSpectApparatusV3Props) {
                   spectRejectedObliqueCount: 0,
                   tumorDoseGy: 0,
                   healthyTissueDoseGy: 0,
+                  recentLors: [],
+                  recentSpectRays: [],
                   reconGrid: new Array<number>(RECON_GRID_DIM * RECON_GRID_DIM).fill(0),
                   contrastSnr: 0,
                 }))
               }
-              style={{ padding: "6px 11px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", border: "1px solid #334155", background: "#1e293b", color: "#cbd5e1" }}
+              style={{
+                padding: "6px 11px",
+                borderRadius: "6px",
+                fontSize: "12px",
+                cursor: "pointer",
+                border: "1px solid #334155",
+                background: "#1e293b",
+                color: "#cbd5e1",
+              }}
             >
               Xóa ảnh thu lại
             </button>
             <button
               type="button"
               onClick={handleReset}
-              style={{ padding: "6px 11px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", border: "1px solid #334155", background: "#0f172a", color: "#94a3b8" }}
+              style={{
+                padding: "6px 11px",
+                borderRadius: "6px",
+                fontSize: "12px",
+                cursor: "pointer",
+                border: "1px solid #334155",
+                background: "#0f172a",
+                color: "#94a3b8",
+              }}
             >
               Đặt lại
             </button>
           </div>
         </div>
 
-        {/* Live Radiologist Workstation 2D Clinical Slice */}
-        <div style={{ background: "#07111f", border: "1px solid #1e293b", borderRadius: "10px", padding: "10px", width: "168px" }}>
-          <div style={{ fontSize: "11px", fontWeight: 700, color: "#38bdf8", marginBottom: "6px", textAlign: "center" }}>
-            Lát cắt 2D Trạm bác sĩ
+        <div
+          style={{
+            background: "#07111f",
+            border: "1px solid #1e293b",
+            borderRadius: "10px",
+            padding: "10px",
+            width: "168px",
+          }}
+        >
+          <div
+            style={{
+              fontSize: "11px",
+              fontWeight: 700,
+              color: "#38bdf8",
+              marginBottom: "6px",
+              textAlign: "center",
+            }}
+          >
+            Lát cắt Axial Trạm bác sĩ
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: `repeat(${RECON_GRID_DIM}, 1fr)`, gap: "1px", background: "#020617", padding: "2px", borderRadius: "4px" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: `repeat(${RECON_GRID_DIM}, 1fr)`,
+              gap: "1px",
+              background: "#020617",
+              padding: "2px",
+              borderRadius: "4px",
+            }}
+          >
             {Array.from({ length: RECON_GRID_DIM * RECON_GRID_DIM }, (_, idx) => {
               const gx = idx % RECON_GRID_DIM;
               const gy = RECON_GRID_DIM - 1 - Math.floor(idx / RECON_GRID_DIM);
               const val = data.reconGrid[gy * RECON_GRID_DIM + gx] ?? 0;
-              return <div key={idx} style={{ width: "11px", height: "11px", background: sliceCellBg(val / maxGrid) }} />;
+              return (
+                <div
+                  key={idx}
+                  style={{ width: "11px", height: "11px", background: sliceCellBg(val / maxGrid) }}
+                />
+              );
             })}
           </div>
-          <div style={{ fontSize: "10.5px", color: done ? "#4ade80" : "#fbbf24", marginTop: "6px", textAlign: "center" }}>
+          <div
+            style={{
+              fontSize: "10.5px",
+              color: done ? "#4ade80" : "#fbbf24",
+              marginTop: "6px",
+              textAlign: "center",
+            }}
+          >
             {done ? "Đã đối chiếu chẩn đoán & xạ trị" : "Hãy thử thêm chế độ SPECT / Xạ trị"}
           </div>
         </div>

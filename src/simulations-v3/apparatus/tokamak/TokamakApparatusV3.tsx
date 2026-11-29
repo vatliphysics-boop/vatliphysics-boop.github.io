@@ -6,6 +6,7 @@ import { ApparatusViewportV3 } from "../../core/webgl-stage";
 import {
   TOKAMAK_PLASMA_ION_COUNT,
   computeTokamakEquilibrium,
+  type TokamakEquilibriumResult,
 } from "../../physics/tokamak-engine";
 import { buildTokamakScene, type TokamakSceneHandles } from "./geometry";
 import {
@@ -17,6 +18,98 @@ import {
 } from "./parts";
 import { TokamakControlPanel } from "./TokamakControlPanel";
 import { TokamakFallbackDiagram } from "./TokamakFallbackDiagram";
+
+function TokamakEndoscopePovOverlay({ eq }: { readonly eq: TokamakEquilibriumResult }) {
+  const rx = Math.round(52 * eq.pinchRadiusNorm);
+  const ry = Math.round(44 * eq.pinchRadiusNorm);
+  const burning = eq.qGain >= 1.0;
+
+  return (
+    <svg
+      viewBox="0 0 236 146"
+      role="img"
+      aria-label="Camera nội soi lòng buồng hình xuyến Torus và máng Divertor Tungsten"
+      style={{
+        width: "100%",
+        height: "auto",
+        display: "block",
+        background: "#040812",
+        borderRadius: "6px",
+        border: eq.wallDetached ? "1px solid #1e3a5f" : "1px solid #fb7185",
+      }}
+    >
+      {/* Curved Beryllium-Tiled Torus Interior Perspective */}
+      <ellipse cx={118} cy={70} rx={96} ry={54} fill="#091120" stroke="#475569" strokeWidth={2} />
+      {[36, 54, 72, 90, 108].map((ryGrid) => (
+        <ellipse
+          key={ryGrid}
+          cx={118}
+          cy={70}
+          rx={Math.round(ryGrid * 1.65)}
+          ry={ryGrid}
+          fill="none"
+          stroke="rgba(148, 163, 184, 0.14)"
+          strokeDasharray="4 4"
+        />
+      ))}
+
+      {/* Central Solenoid Inner Column Wall on Left */}
+      <path d="M 38 24 Q 58 70 38 116" fill="none" stroke="#94a3b8" strokeWidth={3.2} />
+
+      {/* Multi-Shell Volumetric Pinched Plasma Column */}
+      <ellipse
+        cx={132}
+        cy={66}
+        rx={rx + 12}
+        ry={ry + 8}
+        fill={burning ? "rgba(250, 204, 21, 0.14)" : "rgba(56, 189, 248, 0.14)"}
+      />
+      <ellipse
+        cx={132}
+        cy={66}
+        rx={rx}
+        ry={ry}
+        fill={burning ? "rgba(253, 224, 71, 0.34)" : "rgba(34, 211, 238, 0.28)"}
+        stroke={burning ? "#fde047" : "#38bdf8"}
+        strokeWidth={1.8}
+      />
+
+      {/* Helical Twist Ribbons */}
+      <path
+        d="M 88 58 Q 132 38 176 64"
+        fill="none"
+        stroke={burning ? "#fef08a" : "#67e8f9"}
+        strokeWidth={1.4}
+        strokeDasharray="4 2"
+      />
+      <path
+        d="M 88 74 Q 132 94 176 68"
+        fill="none"
+        stroke={burning ? "#fef08a" : "#67e8f9"}
+        strokeWidth={1.4}
+        strokeDasharray="4 2"
+      />
+
+      {/* Bottom W-Divertor Cassette & Strike-Point Legs */}
+      <line x1={122} y1={66 + ry} x2={106} y2={118} stroke="#fb7185" strokeWidth={1.8} strokeDasharray="3 2" />
+      <line x1={142} y1={66 + ry} x2={158} y2={118} stroke="#fb7185" strokeWidth={1.8} strokeDasharray="3 2" />
+      <path d="M 96 114 L 112 124 L 152 124 L 168 114" fill="#1e293b" stroke="#f59e0b" strokeWidth={2.2} />
+
+      <text x={10} y={16} fill="#67e8f9" fontSize="8" fontFamily="monospace" fontWeight="700">
+        IR-CAM · T={eq.temperatureMK.toFixed(0)}MK
+      </text>
+      <text x={226} y={16} textAnchor="end" fill={burning ? "#4ade80" : "#fde047"} fontSize="8" fontFamily="monospace" fontWeight="700">
+        Q={eq.qGain.toFixed(2)}
+      </text>
+      <text x={10} y={139} fill={eq.wallDetached ? "#86efac" : "#fda4af"} fontSize="8" fontWeight="700">
+        {eq.wallDetached ? "✓ Tách vách Be" : "⚠ Chạm vách!"}
+      </text>
+      <text x={226} y={139} textAnchor="end" fill="#cbd5e1" fontSize="8" fontFamily="monospace">
+        Divertor W
+      </text>
+    </svg>
+  );
+}
 
 export interface TokamakApparatusV3Props {
   readonly onProgress?: (done: boolean) => void;
@@ -67,6 +160,11 @@ export function TokamakApparatusV3({ onProgress }: TokamakApparatusV3Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const renderPovOverlay = useCallback(
+    () => <TokamakEndoscopePovOverlay eq={eq} />,
+    [eq],
+  );
+
   return (
     <div
       data-testid="tokamak-apparatus-v3"
@@ -85,6 +183,8 @@ export function TokamakApparatusV3({ onProgress }: TokamakApparatusV3Props) {
         selectedPartId={state.selectedPartId}
         onSelectPart={(pid) => setState((prev) => ({ ...prev, selectedPartId: pid }))}
         buildScene={buildScene}
+        povTitle="Camera nội soi lòng buồng Torus & Divertor"
+        renderPovOverlay={renderPovOverlay}
         statusBadges={
           <>
             <span

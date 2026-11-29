@@ -120,10 +120,22 @@ describe("Material Query Service", () => {
   });
 
   describe("Material counts", () => {
-    test("canonical materials count is accurate", () => {
-      // Verified: 100 items including system-sim-atomic-models-b21
+    test("canonical materials count is accurate (100 base + 36 Dual-Modality V3)", () => {
       const count = CANONICAL_SYSTEM_MATERIALS.length;
-      assert.strictEqual(count, 100, "Should have 100 canonical materials");
+      assert.strictEqual(count, 136, "Should have 136 canonical materials");
+
+      const sim3d = filterCanonicalMaterials(
+        CANONICAL_SYSTEM_MATERIALS,
+        { role: "public" },
+        { simulationModality: "3d" },
+      );
+      const sim2d = filterCanonicalMaterials(
+        CANONICAL_SYSTEM_MATERIALS,
+        { role: "public" },
+        { simulationModality: "2d" },
+      );
+      assert.strictEqual(sim3d.length, 18, "Should have 18 3D Apparatus resources");
+      assert.strictEqual(sim2d.length, 18, "Should have 18 2D Schematic resources");
     });
 
     test("all canonical materials have valid IDs", () => {

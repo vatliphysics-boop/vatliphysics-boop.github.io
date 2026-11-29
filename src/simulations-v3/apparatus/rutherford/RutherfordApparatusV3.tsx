@@ -338,6 +338,7 @@ export function RutherfordApparatusV3({
         resetBeamSignal={resetBeamSignal}
         energyMeV={settings.energyMeV}
         impactFm={settings.impactFm}
+        histogram={histogram}
         selectedPartId={selectedPartId}
         activeCorePartId={activeCorePartId}
         observerAngleDeg={observerAngleDeg}

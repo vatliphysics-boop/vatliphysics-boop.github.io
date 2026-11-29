@@ -9,6 +9,7 @@ import {
   type BlackettStageInfo,
 } from "../../physics/blackett-engine";
 import {
+  BLACKETT_COMPONENTS,
   BLACKETT_PART_GUIDES,
   type BlackettPartId,
   type BlackettV3PersistedState,
@@ -59,6 +60,10 @@ export function BlackettControlsAndInquiry({
     () => BLACKETT_PART_GUIDES.find((g) => g.partId === selectedPartId) ?? null,
     [selectedPartId],
   );
+  const selectedSpec = useMemo(
+    () => BLACKETT_COMPONENTS.find((c) => c.id === selectedPartId) ?? null,
+    [selectedPartId],
+  );
 
   const [checkO17A, setCheckO17A] = useState("17");
   const [checkO17Z, setCheckO17Z] = useState("8");
@@ -83,7 +88,7 @@ export function BlackettControlsAndInquiry({
       <div style={{ padding: "12px 14px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
           <span style={{ fontSize: "12.5px", fontWeight: 700, color: "#334155", marginRight: "4px" }}>
-            Chọn bộ phận buồng sương:
+            Chọn linh kiện buồng sương:
           </span>
           {BLACKETT_PART_GUIDES.map((guide) => {
             const active = selectedPartId === guide.partId;
@@ -97,7 +102,7 @@ export function BlackettControlsAndInquiry({
                 style={{
                   padding: "5px 10px",
                   minHeight: "34px",
-                  fontSize: "12.5px",
+                  fontSize: "12px",
                   fontWeight: 600,
                   borderRadius: "6px",
                   border: active ? "2px solid #0284c7" : "1px solid #cbd5e1",
@@ -122,33 +127,54 @@ export function BlackettControlsAndInquiry({
               borderRadius: "8px",
               background: "#f0f9ff",
               border: "1.5px solid #0284c7",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              gap: "10px",
+              display: "grid",
+              gap: "6px",
             }}
           >
-            <div style={{ fontSize: "13px", lineHeight: 1.55, color: "#0f172a" }}>
-              <strong style={{ color: "#0369a1", display: "block", marginBottom: "2px" }}>
-                Bộ phận đang chọn: {selectedGuide.shortName}
-              </strong>
-              <span>{selectedGuide.detailFunction}</span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "10px" }}>
+              <div style={{ fontSize: "13px", lineHeight: 1.5, color: "#0f172a" }}>
+                <strong style={{ color: "#0369a1", display: "block", marginBottom: "2px" }}>
+                  [{selectedSpec?.pinCode ?? selectedGuide.stepNumber}] {selectedGuide.shortName}
+                </strong>
+                <span>{selectedGuide.detailFunction}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setState((prev) => ({ ...prev, selectedPartId: null }))}
+                style={{
+                  padding: "4px 9px",
+                  fontSize: "12px",
+                  borderRadius: "6px",
+                  border: "1px solid #94a3b8",
+                  background: "#ffffff",
+                  cursor: "pointer",
+                  flexShrink: 0,
+                }}
+              >
+                Bỏ chọn
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setState((prev) => ({ ...prev, selectedPartId: null }))}
-              style={{
-                padding: "4px 9px",
-                fontSize: "12px",
-                borderRadius: "6px",
-                border: "1px solid #94a3b8",
-                background: "#ffffff",
-                cursor: "pointer",
-                flexShrink: 0,
-              }}
-            >
-              Bỏ chọn
-            </button>
+            {selectedSpec && (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                  gap: "8px",
+                  fontSize: "12px",
+                  paddingTop: "4px",
+                  borderTop: "1px solid #bae6fd",
+                }}
+              >
+                <div>
+                  <strong style={{ color: "#92400e" }}>Vật liệu chế tạo:</strong>{" "}
+                  <span style={{ color: "#334155" }}>{selectedSpec.materialVi}</span>
+                </div>
+                <div>
+                  <strong style={{ color: "#be123c" }}>Nếu thiếu chi tiết này:</strong>{" "}
+                  <span style={{ color: "#334155" }}>{selectedSpec.whatIfRemovedVi}</span>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -5,6 +5,7 @@
 
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { CameraMode } from "../../core/CameraPresets";
 import { disposeObject3DDeep } from "../../core/hardware-primitives";
 import { clampSimulationDt } from "../../core/types";
@@ -326,11 +327,27 @@ export function mountRutherfordWebGL(
   const initH = Math.max(container.clientHeight, 1);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(initW, initH);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
   renderer.setClearColor(0x080f1e, 1);
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x080f1e, 38, 78);
+
+  let envRT: THREE.WebGLRenderTarget | null = null;
+  let pmrem: THREE.PMREMGenerator | null = null;
+  try {
+    pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    envRT = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.82;
+    roomEnv.dispose();
+  } catch {
+    // Fallback gracefully if PMREM environment setup fails
+  }
+
   scene.add(new THREE.AmbientLight(0xffffff, 0.72));
   const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
   keyLight.position.set(-8, 18, -14);
@@ -338,6 +355,20 @@ export function mountRutherfordWebGL(
   const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.58);
   fillLight.position.set(14, 10, 12);
   scene.add(fillLight);
+
+  if (typeof window !== "undefined") {
+    const prev = window.__V3_GPU_MEMORY__ ?? {
+      activeContexts: 0,
+      lastDisposedGeometries: 0,
+      lastDisposedTextures: 0,
+      liveGeometries: 0,
+      liveTextures: 0,
+    };
+    window.__V3_GPU_MEMORY__ = {
+      ...prev,
+      activeContexts: prev.activeContexts + 1,
+    };
+  }
 
   const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 200);
   camera.position.set(...CAMERA_POSITIONS.orbit.pos);
@@ -446,6 +477,11 @@ export function mountRutherfordWebGL(
     controls.update();
     renderer.render(scene, camera);
 
+    if (typeof window !== "undefined" && window.__V3_GPU_MEMORY__) {
+      window.__V3_GPU_MEMORY__.liveGeometries = renderer.info.memory.geometries;
+      window.__V3_GPU_MEMORY__.liveTextures = renderer.info.memory.textures;
+    }
+
     const w = container.clientWidth;
     const h = container.clientHeight;
     if (w > 0 && h > 0) {
@@ -528,7 +564,12 @@ export function mountRutherfordWebGL(
     renderer.domElement.removeEventListener("click", onClick);
     resizeObs.disconnect();
     controls.dispose();
+    scene.environment = null;
+    envRT?.dispose();
+    pmrem?.dispose();
     disposeObject3DDeep(scene);
+    const afterGeos = renderer.info.memory.geometries;
+    const afterTex = renderer.info.memory.textures;
     try {
       renderer.forceContextLoss?.();
     } catch {
@@ -536,6 +577,16 @@ export function mountRutherfordWebGL(
     }
     renderer.dispose();
     if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
+
+    if (typeof window !== "undefined" && window.__V3_GPU_MEMORY__) {
+      window.__V3_GPU_MEMORY__ = {
+        activeContexts: Math.max(0, window.__V3_GPU_MEMORY__.activeContexts - 1),
+        lastDisposedGeometries: afterGeos,
+        lastDisposedTextures: afterTex,
+        liveGeometries: afterGeos,
+        liveTextures: afterTex,
+      };
+    }
   };
 
   return { handle, cleanup };

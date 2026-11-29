@@ -1,9 +1,18 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Resource images include teacher URLs and animated SVGs. */
-import { FixedPhysicsActivityRenderer } from "@/components/physics/FixedPhysicsActivityRenderer";
+import Link from "next/link";
+import {
+  FixedPhysicsActivityRenderer,
+  StationApparatusRenderer,
+} from "@/components/physics/FixedPhysicsActivityRenderer";
 import { normalizeActivityKey } from "@/lib/curriculum";
 import { safeLearningUrl } from "@/lib/pathway-progress";
 import type { MaterialItem } from "@/lib/material-bank";
+import {
+  buildStationStudioUrl,
+  getStationById,
+} from "@/simulations-v3/core/ApparatusRegistry";
+import { ApparatusViewModeProvider } from "@/simulations-v3/core/view-mode-context";
 import { NuclearExamWorkspace } from "./NuclearExamWorkspace";
 import { TeachingGuideWorkspace, SelfLearningRubric } from "./TeachingGuideWorkspace";
 import { InteractiveInfographic } from "./InteractiveInfographic";
@@ -29,6 +38,49 @@ export function LearningResourcePreview({
   customPrompt?: string;
   onProgress?: (done: boolean) => void;
 }) {
+  const station = material.metadata?.stationId
+    ? getStationById(material.metadata.stationId)
+    : undefined;
+  const simModality = material.metadata?.simulationModality;
+  if (station) {
+    return (
+      <div style={{ display: "grid", gap: "12px" }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "8px",
+            alignItems: "center",
+            padding: "8px 12px",
+            background: "#edf5ff",
+            border: "1px solid #a6c8ff",
+            borderRadius: "6px",
+          }}
+        >
+          <span style={{ fontSize: "12.5px", fontWeight: 700, color: "#002d9c" }}>
+            Mở trạm thí nghiệm toàn màn hình:
+          </span>
+          <Link className="btn small primary" href={buildStationStudioUrl(station, "3d")}>
+            Mô hình Thiết bị 3D ↗
+          </Link>
+          <Link className="btn small" href={buildStationStudioUrl(station, "2d")}>
+            Sơ đồ Nguyên lí 2D ↗
+          </Link>
+          <Link className="btn small" href={buildStationStudioUrl(station, "split")}>
+            Đối chiếu 3D + 2D ↗
+          </Link>
+        </div>
+        <ApparatusViewModeProvider
+          key={`${station.stationId}-${simModality ?? "3d"}`}
+          initialView={simModality ?? "3d"}
+          isolated
+        >
+          <StationApparatusRenderer stationId={station.stationId} onProgress={onProgress} />
+        </ApparatusViewModeProvider>
+      </div>
+    );
+  }
+
   const key = normalizeActivityKey(
       material.metadata?.activityKey ?? material.content_url,
     ),
@@ -56,6 +108,7 @@ export function LearningResourcePreview({
   if (workspace === "assessment" && material.metadata?.examId) return <NuclearExamWorkspace key={material.metadata.examId} examId={material.metadata.examId} />;
   if ((workspace === "teaching-guide" || workspace === "remediation") && guideCode) return <TeachingGuideWorkspace key={guideCode} code={guideCode} remediation={workspace === "remediation"} />;
   if (workspace === "rubric") return <SelfLearningRubric />;
+  if (workspace === "atomic-models") return <StationApparatusRenderer stationId="atomic-models" onProgress={onProgress} />;
   if (key)
     return (
       <FixedPhysicsActivityRenderer

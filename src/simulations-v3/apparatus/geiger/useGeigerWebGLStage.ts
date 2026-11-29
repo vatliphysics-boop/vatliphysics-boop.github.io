@@ -1,13 +1,15 @@
 "use client";
 
 /**
- * Custom WebGL lifecycle & smooth damped camera hook (`dt = Math.min(rawDt, 0.033)`)
- * for the 3D Geiger–Müller apparatus.
+ * Custom WebGL lifecycle, RoomEnvironment PBR lighting, smooth Exploded View interpolation,
+ * and damped camera hook (`dt = Math.min(rawDt, 0.033)`) for the 3D Geiger–Müller apparatus.
  */
 
 import { useEffect, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { disposeObject3DDeep } from "../../core/hardware-primitives";
 import { detectWebGLSupportV3 } from "../../core/webgl-stage";
 import {
   GEIGER_COMPONENTS,
@@ -19,7 +21,6 @@ import {
 import { buildGeigerApparatus, type GeigerLiveVisualHandles } from "./geometry";
 import {
   applyGeigerPartHighlight,
-  disposeGeigerObjectTree,
   GEIGER_CAMERA_TARGETS,
   GEIGER_PIN_ANCHORS,
   GEIGER_SELECTION_RING_LAYOUT,
@@ -38,6 +39,7 @@ interface GeigerSceneState {
   desiredTarget: THREE.Vector3;
   desiredFov: number;
   transitioning: boolean;
+  currentExploded: number;
   frameId: number;
 }
 
@@ -49,6 +51,7 @@ export function useGeigerWebGLStage(params: {
   readonly retryNonce: number;
   readonly cameraMode: GeigerCameraMode;
   readonly cutaway: boolean;
+  readonly exploded?: boolean;
   readonly selectedPartId: string | null;
   readonly displayedPulses: number;
   readonly effectiveElapsedSec: number;
@@ -65,6 +68,7 @@ export function useGeigerWebGLStage(params: {
     retryNonce,
     cameraMode,
     cutaway,
+    exploded = false,
     selectedPartId,
     displayedPulses,
     effectiveElapsedSec,
@@ -77,6 +81,13 @@ export function useGeigerWebGLStage(params: {
   const sceneRef = useRef<GeigerSceneState | null>(null);
   const syncSceneRef = useRef<(() => void) | null>(null);
   const prevCameraModeRef = useRef<string>("");
+  const targetExplodedRef = useRef(exploded ? 1 : 0);
+  const selectedPartRef = useRef<string | null>(selectedPartId);
+
+  useEffect(() => {
+    targetExplodedRef.current = exploded ? 1 : 0;
+    selectedPartRef.current = selectedPartId;
+  }, [exploded, selectedPartId]);
 
   useEffect(() => {
     const syncNow = () => {
@@ -114,11 +125,18 @@ export function useGeigerWebGLStage(params: {
 
       if (selectedPartId && GEIGER_SELECTION_RING_LAYOUT[selectedPartId]) {
         const cfg = GEIGER_SELECTION_RING_LAYOUT[selectedPartId];
+        const comp = GEIGER_COMPONENTS.find((c) => c.id === selectedPartId);
+        const off = comp?.explodedOffset ?? [0, 0, 0];
+        const exp = state.currentExploded;
         const ring = new THREE.Mesh(
           new THREE.TorusGeometry(cfg.radius, 0.065, 12, 56),
           new THREE.MeshBasicMaterial({ color: 0x22d3ee }),
         );
-        ring.position.set(...cfg.pos);
+        ring.position.set(
+          cfg.pos[0] + off[0] * exp,
+          cfg.pos[1] + off[1] * exp,
+          cfg.pos[2] + off[2] * exp,
+        );
         ring.rotation.x = Math.PI / 2;
         state.scene.add(ring);
         state.selectionRing = ring;
@@ -138,6 +156,7 @@ export function useGeigerWebGLStage(params: {
   }, [
     cameraMode,
     cutaway,
+    exploded,
     selectedPartId,
     displayedPulses,
     effectiveElapsedSec,
@@ -151,8 +170,8 @@ export function useGeigerWebGLStage(params: {
     const container = containerRef.current;
     if (!container) return;
 
-    const initW = Math.max(container.clientWidth, 1);
-    const initH = Math.max(container.clientHeight, 1);
+    const initW = Math.max(container.clientWidth, 320);
+    const initH = Math.max(container.clientHeight, 440);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -166,6 +185,9 @@ export function useGeigerWebGLStage(params: {
     renderer.setSize(initW, initH);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
     const onContextLost = (e: Event) => {
@@ -175,7 +197,21 @@ export function useGeigerWebGLStage(params: {
     renderer.domElement.addEventListener("webglcontextlost", onContextLost);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x09111f);
+    scene.background = new THREE.Color(0x08101f);
+
+    // Studio RoomEnvironment PBR lighting (metallic stainless, brass, copper, borosilicate)
+    let envRT: THREE.WebGLRenderTarget | null = null;
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new RoomEnvironment();
+      envRT = pmrem.fromScene(roomEnv, 0.04);
+      scene.environment = envRT.texture;
+      scene.environmentIntensity = 0.85;
+      roomEnv.dispose();
+      pmrem.dispose();
+    } catch {
+      // Fallback gracefully if PMREM unavailable
+    }
 
     const camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 160);
     camera.position.set(...GEIGER_CAMERA_TARGETS.overview.pos);
@@ -183,24 +219,41 @@ export function useGeigerWebGLStage(params: {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 2.8;
-    controls.maxDistance = 26;
+    controls.minDistance = 2.4;
+    controls.maxDistance = 28;
     controls.target.set(...GEIGER_CAMERA_TARGETS.overview.target);
     controls.update();
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.78));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.28);
     keyLight.position.set(8, 14, 11);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
     rimLight.position.set(-10, 6, -8);
     scene.add(rimLight);
 
     const handles = buildGeigerApparatus(GEIGER_COMPONENTS);
     isolateGeigerMaterials(handles.components);
+    const initExploded = targetExplodedRef.current;
+    handles.setExploded(initExploded);
+
     scene.add(handles.benchBase);
     for (const [, built] of handles.components) {
       scene.add(built.mesh);
+    }
+
+    if (typeof window !== "undefined") {
+      const prev = window.__V3_GPU_MEMORY__ ?? {
+        activeContexts: 0,
+        lastDisposedGeometries: 0,
+        lastDisposedTextures: 0,
+        liveGeometries: 0,
+        liveTextures: 0,
+      };
+      window.__V3_GPU_MEMORY__ = {
+        ...prev,
+        activeContexts: prev.activeContexts + 1,
+      };
     }
 
     const stateObj: GeigerSceneState = {
@@ -215,6 +268,7 @@ export function useGeigerWebGLStage(params: {
       desiredTarget: new THREE.Vector3(...GEIGER_CAMERA_TARGETS.overview.target),
       desiredFov: GEIGER_CAMERA_TARGETS.overview.fov,
       transitioning: false,
+      currentExploded: initExploded,
       frameId: 0,
     };
     sceneRef.current = stateObj;
@@ -228,10 +282,22 @@ export function useGeigerWebGLStage(params: {
     syncSceneRef.current?.();
 
     const projected = new THREE.Vector3();
-    function updatePinPosition(partId: string, worldPos: THREE.Vector3, w: number, h: number) {
+    const explodedAnchor = new THREE.Vector3();
+    const offMap = new Map<string, readonly [number, number, number]>();
+    for (const comp of GEIGER_COMPONENTS) {
+      offMap.set(comp.id, comp.explodedOffset ?? [0, 0, 0]);
+    }
+
+    function updatePinPosition(partId: string, basePos: THREE.Vector3, exp: number, w: number, h: number) {
       const el = pinElsRef.current[partId];
       if (!el) return;
-      projected.copy(worldPos).project(camera);
+      const off = offMap.get(partId) ?? [0, 0, 0];
+      explodedAnchor.set(
+        basePos.x + off[0] * exp,
+        basePos.y + off[1] * exp,
+        basePos.z + off[2] * exp,
+      );
+      projected.copy(explodedAnchor).project(camera);
       if (
         projected.z > 1 ||
         projected.x < -0.95 ||
@@ -277,6 +343,27 @@ export function useGeigerWebGLStage(params: {
         }
       }
 
+      // Smooth Exploded View animation
+      const wantExp = targetExplodedRef.current;
+      if (Math.abs(wantExp - cur.currentExploded) > 0.002) {
+        cur.currentExploded +=
+          (wantExp - cur.currentExploded) * Math.min(1, Math.max(dt, 0.012) * 7.5);
+        if (Math.abs(wantExp - cur.currentExploded) <= 0.003) {
+          cur.currentExploded = wantExp;
+        }
+        cur.handles.setExploded(cur.currentExploded);
+        const selId = selectedPartRef.current;
+        if (cur.selectionRing && selId && GEIGER_SELECTION_RING_LAYOUT[selId]) {
+          const cfg = GEIGER_SELECTION_RING_LAYOUT[selId];
+          const off = offMap.get(selId) ?? [0, 0, 0];
+          cur.selectionRing.position.set(
+            cfg.pos[0] + off[0] * cur.currentExploded,
+            cfg.pos[1] + off[1] * cur.currentExploded,
+            cfg.pos[2] + off[2] * cur.currentExploded,
+          );
+        }
+      }
+
       cur.controls.update();
       cur.renderer.render(cur.scene, cur.camera);
 
@@ -284,8 +371,13 @@ export function useGeigerWebGLStage(params: {
       const h = container.clientHeight;
       if (w > 0 && h > 0) {
         for (const [partId, anchor] of Object.entries(GEIGER_PIN_ANCHORS)) {
-          updatePinPosition(partId, anchor, w, h);
+          updatePinPosition(partId, anchor, cur.currentExploded, w, h);
         }
+      }
+
+      if (typeof window !== "undefined" && window.__V3_GPU_MEMORY__) {
+        window.__V3_GPU_MEMORY__.liveGeometries = cur.renderer.info.memory.geometries;
+        window.__V3_GPU_MEMORY__.liveTextures = cur.renderer.info.memory.textures;
       }
       cur.frameId = requestAnimationFrame(animate);
     }
@@ -351,8 +443,15 @@ export function useGeigerWebGLStage(params: {
         cancelAnimationFrame(sceneRef.current.frameId);
         sceneRef.current.controls.dispose();
         sceneRef.current.handles.disposeLiveTextures();
-        disposeGeigerObjectTree(sceneRef.current.scene);
+        sceneRef.current.scene.environment = null;
+        envRT?.dispose();
+        disposeObject3DDeep(sceneRef.current.scene);
+      } else {
+        scene.environment = null;
+        envRT?.dispose();
       }
+      const afterGeos = renderer.info.memory.geometries;
+      const afterTex = renderer.info.memory.textures;
       try {
         renderer.forceContextLoss?.();
       } catch {
@@ -363,6 +462,16 @@ export function useGeigerWebGLStage(params: {
         container.removeChild(renderer.domElement);
       }
       sceneRef.current = null;
+
+      if (typeof window !== "undefined" && window.__V3_GPU_MEMORY__) {
+        window.__V3_GPU_MEMORY__ = {
+          activeContexts: Math.max(0, window.__V3_GPU_MEMORY__.activeContexts - 1),
+          lastDisposedGeometries: afterGeos,
+          lastDisposedTextures: afterTex,
+          liveGeometries: afterGeos,
+          liveTextures: afterTex,
+        };
+      }
     };
   }, [isWebGLActive, isHostVisible, retryNonce, containerRef, pinElsRef, onWebGLError]);
 

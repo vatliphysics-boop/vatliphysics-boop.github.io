@@ -428,3 +428,111 @@ test("B23 AMS Carbon-14 Dating Apparatus V3 (`b23_carbon14`) Physics, Tandem/Mag
     disposeObject3DDeep(rig.built.root);
   });
 });
+
+test("B23 Rutherford-V3 Dual-Modality Metadata (anchor3D, explodedOffset) & setExploded(1) Across All 5 Stations", async (t) => {
+  const PURPLE_HEXES = new Set(["#c084fc", "#a855f7", "#8b5cf6", "#7c3aed", "#9333ea"]);
+
+  await t.test("All 5 B23 component registries define anchor3D, non-zero explodedOffset, pinCode, materialVi & whatIfRemovedVi", () => {
+    const registries = [
+      ["geiger", GEIGER_COMPONENTS],
+      ["radiation-field", RADIATION_FIELD_COMPONENTS],
+      ["half-life", HALF_LIFE_COMPONENTS],
+      ["shielding-bench", SHIELDING_BENCH_COMPONENTS],
+      ["ams-carbon14", AMS_CARBON14_COMPONENTS],
+    ] as const;
+
+    for (const [stationId, list] of registries) {
+      assert.strictEqual(list.length, 6, `${stationId} must have 6 components`);
+      for (const comp of list) {
+        assert.ok(comp.pinCode && comp.pinCode.length > 0, `${stationId}/${comp.id} missing pinCode`);
+        assert.ok(comp.pinLabel && comp.pinLabel.length > 0, `${stationId}/${comp.id} missing pinLabel`);
+        assert.ok(comp.pinAccent && !PURPLE_HEXES.has(comp.pinAccent.toLowerCase()), `${stationId}/${comp.id} invalid pinAccent`);
+        assert.ok(
+          Array.isArray(comp.anchor3D) && comp.anchor3D.length === 3 && comp.anchor3D.every(Number.isFinite),
+          `${stationId}/${comp.id} missing valid anchor3D`,
+        );
+        assert.ok(
+          Array.isArray(comp.explodedOffset) &&
+            comp.explodedOffset.length === 3 &&
+            comp.explodedOffset.every(Number.isFinite) &&
+            Math.hypot(comp.explodedOffset[0], comp.explodedOffset[1], comp.explodedOffset[2]) > 0.1,
+          `${stationId}/${comp.id} missing non-zero explodedOffset`,
+        );
+        assert.ok(comp.materialVi && comp.materialVi.length > 10, `${stationId}/${comp.id} missing materialVi`);
+        assert.ok(comp.whatIfRemovedVi && comp.whatIfRemovedVi.length > 10, `${stationId}/${comp.id} missing whatIfRemovedVi`);
+      }
+    }
+  });
+
+  await t.test("Geiger setExploded(1) separates top-level components & internal GM sub-assemblies and restores at setExploded(0)", () => {
+    const handles = buildGeigerApparatus(GEIGER_COMPONENTS);
+    handles.setExploded(1);
+    assert.strictEqual(handles.getExploded(), 1);
+    for (const comp of GEIGER_COMPONENTS) {
+      const built = handles.components.get(comp.id);
+      assert.ok(built, `Missing ${comp.id}`);
+      assert.ok(built.mesh.position.distanceTo(built.originalPosition) > 0.1, `${comp.id} must separate on setExploded(1)`);
+    }
+    handles.setExploded(0);
+    assert.strictEqual(handles.getExploded(), 0);
+    for (const [, built] of handles.components) {
+      assert.ok(built.mesh.position.distanceTo(built.originalPosition) < 1e-6);
+      disposeObject3DDeep(built.mesh);
+    }
+    handles.disposeLiveTextures();
+    disposeObject3DDeep(handles.benchBase);
+  });
+
+  await t.test("Radiation-Field, Half-Life, Shielding-Bench & AMS-Carbon14 rigs execute setExploded(1) -> setExploded(0) cleanly", () => {
+    const ens = createHalfLifeEnsemble(64, 8, 23);
+    const rigs = [
+      createRadiationFieldSceneRig({
+        beamSelection: "all",
+        fieldMode: "magnetic",
+        polarity: "normal",
+        absorber: "none",
+        showCondensation: true,
+        showExplanatoryModel: true,
+      }).built,
+      createHalfLifeSceneRig({ ensemble: ens, timeSec: 4, trackedIndex: 0, chartMode: "H" }).built,
+      createShieldingBenchSceneRig({
+        sourceId: "cs137_gamma",
+        distanceCm: 20,
+        absorber: "aluminum",
+        thicknessMm: 3,
+        exposureMinutes: 30,
+      }).built,
+      createAmsCarbon14SceneRig({
+        sampleId: "cave_charcoal",
+        customFractionModern: 0.25,
+        terminalVoltageMv: 3.0,
+      }).built,
+    ];
+
+    for (const built of rigs) {
+      assert.strictEqual(typeof built.setExploded, "function");
+      const basePositions = new Map<THREE.Object3D, THREE.Vector3>();
+      for (const ch of built.root.children) {
+        if (typeof ch.userData?.partId === "string") {
+          basePositions.set(ch, ch.position.clone());
+        }
+      }
+      assert.ok(basePositions.size >= 5);
+
+      built.setExploded?.(1);
+      let movedCount = 0;
+      for (const [ch, base] of basePositions.entries()) {
+        if (ch.position.distanceTo(base) > 0.1) movedCount += 1;
+      }
+      assert.strictEqual(movedCount, basePositions.size);
+
+      built.setExploded?.(0);
+      for (const [ch, base] of basePositions.entries()) {
+        assert.ok(ch.position.distanceTo(base) < 1e-6);
+      }
+      built.disposeExtra?.();
+      disposeObject3DDeep(built.root);
+    }
+  });
+});
+

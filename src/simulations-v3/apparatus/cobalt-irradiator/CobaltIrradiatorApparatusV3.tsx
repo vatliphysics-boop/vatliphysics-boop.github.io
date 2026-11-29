@@ -16,6 +16,7 @@ import {
   type IrradiationProductId,
 } from "../../physics/cobalt-irradiator-engine";
 import { CobaltIrradiatorFallbackDiagram } from "./CobaltIrradiatorFallbackDiagram";
+import { CobaltPoolPovOverlay } from "./CobaltPoolPovOverlay";
 import { buildCobaltIrradiatorScene } from "./geometry";
 import {
   COBALT_CAMERA_PRESETS,
@@ -30,6 +31,7 @@ export interface CobaltIrradiatorApparatusV3Props {
 interface PersistedCobaltUiState {
   readonly activeCamera: CobaltCameraMode;
   readonly cutaway: boolean;
+  readonly exploded: boolean;
   readonly doseAchieved: boolean;
   readonly interlockVerified: boolean;
 }
@@ -41,12 +43,16 @@ function parsePersistedCobaltUi(
   if (!raw || typeof raw !== "object") return fallback;
   const r = raw as Record<string, unknown>;
   const cam =
-    r.activeCamera === "overview" || r.activeCamera === "cutaway" || r.activeCamera === "instrument"
+    r.activeCamera === "overview" ||
+    r.activeCamera === "cutaway" ||
+    r.activeCamera === "exploded" ||
+    r.activeCamera === "instrument"
       ? r.activeCamera
       : fallback.activeCamera;
   return {
     activeCamera: cam,
     cutaway: typeof r.cutaway === "boolean" ? r.cutaway : fallback.cutaway,
+    exploded: typeof r.exploded === "boolean" ? r.exploded : fallback.exploded,
     doseAchieved: Boolean(r.doseAchieved),
     interlockVerified: Boolean(r.interlockVerified),
   };
@@ -61,6 +67,7 @@ export function CobaltIrradiatorApparatusV3({
       {
         activeCamera: "overview",
         cutaway: true,
+        exploded: false,
         doseAchieved: false,
         interlockVerified: false,
       },
@@ -164,21 +171,28 @@ export function CobaltIrradiatorApparatusV3({
       <ApparatusViewportV3
         apparatusId="b24-cobalt-irradiator"
         title="Buồng Chiếu Xạ Công Nghiệp ⁶⁰Co Khử Trùng Y Tế & Bảo Quản Nông Sản 3D"
-        subtitle="Mê cung bê tông 1,8 m, bể nước khử ion Cherenkov, liên động an toàn Interlock, liều kế đổi màu và cổng GM 0 Bq dư"
+        subtitle="Mê cung bê tông 1,8 m, bể nước 6 m Cherenkov, liên động an toàn Interlock, nhãn liều kế kGy và cổng GM 0 Bq dư"
         cameraPresets={COBALT_CAMERA_PRESETS}
         activeCamera={persisted.activeCamera}
         onCameraChange={(mode) => setPersisted((p) => ({ ...p, activeCamera: mode }))}
         cutaway={persisted.cutaway}
         onCutawayChange={(cut) => setPersisted((p) => ({ ...p, cutaway: cut }))}
+        exploded={persisted.exploded}
+        onExplodedChange={(exp) => setPersisted((p) => ({ ...p, exploded: exp }))}
         components={COBALT_IRRADIATOR_COMPONENTS}
         selectedPartId={selectedPartId}
         onSelectPart={setSelectedPartId}
         buildScene={buildScene}
+        povTitle="Camera Bể nguồn Cherenkov & Nhãn Dosimeter kGy"
+        renderPovOverlay={() => (
+          <CobaltPoolPovOverlay data={data} targetDoseKgy={productSpec.targetDoseKgy} />
+        )}
         fallbackDiagram={
           <CobaltIrradiatorFallbackDiagram
             data={data}
             selectedPartId={selectedPartId}
             onSelectPart={setSelectedPartId}
+            onSelectProduct={handleProductSelect}
           />
         }
         statusBadges={
@@ -271,7 +285,6 @@ export function CobaltIrradiatorApparatusV3({
         ]}
       />
 
-      {/* Operator Control Panel */}
       <div
         style={{
           background: "#0f172a",
@@ -404,7 +417,9 @@ export function CobaltIrradiatorApparatusV3({
                 color: "#f8fafc",
               }}
             >
-              {data.interlockClosed ? "Mở cửa Interlock (Thử ngắt an toàn)" : "Đóng khóa cửa Interlock"}
+              {data.interlockClosed
+                ? "Mở cửa Interlock (Thử ngắt an toàn)"
+                : "Đóng khóa cửa Interlock"}
             </button>
 
             <button
@@ -438,7 +453,8 @@ export function CobaltIrradiatorApparatusV3({
           }}
         >
           <span>
-            <strong style={{ color: "#38bdf8" }}>Mục tiêu sinh học:</strong> {productSpec.biologicalGoalVi}. Vì E_γ ≤ 1,33 MeV nhỏ hơn nhiều ngưỡng phản ứng quang hạt nhân, sản phẩm <strong style={{ color: "#4ade80" }}>hoàn toàn không nhiễm phóng xạ (0 Bq dư)</strong>.
+            <strong style={{ color: "#38bdf8" }}>Mục tiêu sinh học:</strong> {productSpec.biologicalGoalVi}. Vì E_γ ≤ 1,33 MeV nhỏ hơn nhiều ngưỡng phản ứng quang hạt nhân, sản phẩm{" "}
+            <strong style={{ color: "#4ade80" }}>hoàn toàn không nhiễm phóng xạ (0 Bq dư)</strong>.
           </span>
           <span style={{ color: done ? "#4ade80" : "#fbbf24", fontWeight: 600 }}>
             {done

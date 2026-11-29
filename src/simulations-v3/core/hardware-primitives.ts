@@ -443,3 +443,19 @@ export function createInstancedParticlePool(
     },
   };
 }
+
+export {
+  createCoaxialCable,
+  createCollimatorBarrel,
+  createControlRodDrive,
+  createExplodedRigController,
+  createGraduatedLinearRail,
+  createGraduatedScaleArc,
+  createHandwheelActuator,
+  createLeadShieldCastle,
+  createViewPortWindow,
+  type ControlRodDriveHandle,
+  type ExplodedRigController,
+  type HandwheelActuatorHandle,
+} from "./mechanical-assemblies";
+

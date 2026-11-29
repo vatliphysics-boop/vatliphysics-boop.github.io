@@ -1,6 +1,12 @@
 "use client";
 
-import type { Ba137mScalerStateData } from "../../physics/ba137m-scaler-engine";
+import {
+  analyzeHalfActivityFromRows,
+  computeLnActivityRegression,
+  SCALER_TIMESTAMPS_SEC,
+  type Ba137mScalerStateData,
+} from "../../physics/ba137m-scaler-engine";
+import { Ba137mDiagramPlotsColumn } from "./Ba137mDiagramPlotsColumn";
 
 export interface Ba137mScalerFallbackDiagramProps {
   readonly data: Ba137mScalerStateData;
@@ -18,9 +24,24 @@ export function Ba137mScalerFallbackDiagram({
   const strokeFor = (id: string, fallback: string) =>
     selectedPartId === id ? "#38bdf8" : fallback;
 
+  const series = data.rows.map((r) => ({ t: r.t, h: r.displayedActivityBq }));
+  const halfAnalysis = analyzeHalfActivityFromRows(series);
+  const lnReg = computeLnActivityRegression(series);
+
+  const latestRow = data.rows[data.rows.length - 1];
+  const latestGross = latestRow ? latestRow.grossCounts : 1530;
+  const latestSigmaN = latestRow ? latestRow.poissonSigmaCounts : 39.1;
+  const latestNet = Math.max(0, latestGross - data.backgroundCounts);
+  const latestDispBq = latestRow ? latestRow.displayedActivityBq : data.currentNetBq;
+  const sevenSegStr = String(
+    data.subtractBackground ? latestNet : latestGross,
+  ).padStart(5, "0");
+
+  const rowByT = new Map(data.rows.map((r) => [r.t, r]));
+
   return (
     <svg
-      viewBox="0 0 680 370"
+      viewBox="0 0 980 560"
       style={{
         width: "100%",
         height: "auto",
@@ -30,189 +51,283 @@ export function Ba137mScalerFallbackDiagram({
         border: "1px solid #1e293b",
       }}
       role="img"
-      aria-label="Sơ đồ mặt cắt trạm thực hành bộ sinh đồng vị Ba-137m, tháp chì GM và máy đếm xung Scaler-Timer"
+      aria-label="Sơ đồ bộ sinh đồng vị Ba-137m, máy đếm xung LED 7 thanh, khử phông Bảng 25.1 và đồ thị H(t), ln H(t)"
     >
-      {/* Bench surface */}
-      <rect x="20" y="332" width="640" height="16" rx="4" fill="#1e293b" stroke="#475569" />
+      {/* Top Header Strip */}
+      <rect x="16" y="10" width="948" height="36" rx="8" fill="#0f172a" stroke="#1e293b" />
+      <text x="28" y="33" fill="#e2e8f0" fontSize="11.2" fontWeight="700">
+        TRẠM ĐO ¹³⁷Cs/¹³⁷ᵐBa, KHỬ PHÔNG &amp; ĐỒ THỊ BẢNG 25.1 SGK
+      </text>
+      <text x="950" y="33" textAnchor="end" fill="#4ade80" fontSize="10.8" fontWeight="700">
+        {data.mode === "sgk_25_1" ? "Chuẩn Bảng 25.1 SGK" : "Thực hành ¹³⁷ᵐBa (T = 153 s)"} ·{" "}
+        {data.subtractBackground ? "N_thực = N_đo − N_bg" : "Chưa trừ phông N_bg"}
+      </text>
 
-      {/* Cosmic background rays descending onto lead castle */}
-      {[195, 255, 310, 365].map((rx, idx) => (
-        <g key={rx}>
-          <line
-            x1={rx - 14}
-            y1="16"
-            x2={rx}
-            y2={idx === 2 ? 195 : 88}
-            stroke="#fbbf24"
-            strokeWidth="1.3"
-            strokeDasharray="4 3"
-          />
-          <text x="278" y="28" textAnchor="middle" fill="#fbbf24" fontSize="9.5">
-            Phông tia vũ trụ tự nhiên (bị tháp chì cản ~88%)
-          </text>
-        </g>
+      {/* ==================== LEFT TOP: 2D EXPERIMENTAL SETUP (y = 54..354) ==================== */}
+      <rect x="16" y="54" width="446" height="300" rx="10" fill="#091322" stroke="#1e293b" />
+      <rect x="28" y="318" width="422" height="12" rx="3" fill="#1e293b" stroke="#475569" />
+
+      <text x="222" y="71" textAnchor="middle" fill="#fbbf24" fontSize="9.5" fontWeight="600">
+        Tia vũ trụ &amp; phông môi trường (bị tháp chì cản ~88%)
+      </text>
+      {[170, 205, 240, 274].map((rx, idx) => (
+        <line
+          key={rx}
+          x1={rx - 10}
+          y1="77"
+          x2={rx}
+          y2={idx === 2 ? 196 : 108}
+          stroke="#fbbf24"
+          strokeWidth="1.3"
+          strokeDasharray="4 3"
+        />
       ))}
 
       {/* 1. Isotope Generator Cow (Cs-137 -> Ba-137m) */}
       <g style={{ cursor: "pointer" }} onClick={() => onSelectPart("isotope_cow_eluter")}>
+        <rect x="60" y="108" width="26" height="50" rx="4" fill="rgba(224,242,254,0.2)" stroke="#7dd3fc" />
+        <line x1="73" y1="86" x2="73" y2="128" stroke="#cbd5e1" strokeWidth="4" />
+        <line x1="60" y1="86" x2="86" y2="86" stroke="#eab308" strokeWidth="3.5" />
         <rect
-          x="52"
-          y="152"
-          width="94"
-          height="108"
-          rx="8"
+          x="36"
+          y="160"
+          width="74"
+          height="92"
+          rx="7"
           fill="#475569"
-          stroke={strokeFor("isotope_cow_eluter", "#94a3b8")}
+          stroke={strokeFor("isotope_cow_eluter", "#fbbf24")}
           strokeWidth="2"
         />
-        <rect x="52" y="194" width="94" height="18" fill="#eab308" />
-        <text x="99" y="207" textAnchor="middle" fill="#0f172a" fontSize="9.5" fontWeight="700">
-          ¹³⁷Cs → ¹³⁷ᵐBa
+        <rect x="36" y="196" width="74" height="18" fill="#eab308" />
+        <text x="73" y="208" textAnchor="middle" fill="#0f172a" fontSize="8.5" fontWeight="800">
+          ¹³⁷Cs→¹³⁷ᵐBa
         </text>
-        {/* Eluent syringe on top */}
-        <rect
-          x="84"
-          y="88"
-          width="30"
-          height="62"
-          rx="4"
-          fill="rgba(224,242,254,0.22)"
-          stroke="#7dd3fc"
-        />
-        <line x1="99" y1="62" x2="99" y2="112" stroke="#cbd5e1" strokeWidth="5" />
-        <line x1="84" y1="62" x2="114" y2="62" stroke="#cbd5e1" strokeWidth="4" />
-        {/* Stand legs */}
-        <line x1="64" y1="260" x2="64" y2="332" stroke="#94a3b8" strokeWidth="5" />
-        <line x1="134" y1="260" x2="134" y2="332" stroke="#94a3b8" strokeWidth="5" />
-        <text x="99" y="324" textAnchor="middle" fill="#94a3b8" fontSize="9.5">
-          Bò rửa giải đồng vị
+        <line x1="46" y1="252" x2="46" y2="318" stroke="#94a3b8" strokeWidth="4" />
+        <line x1="100" y1="252" x2="100" y2="318" stroke="#94a3b8" strokeWidth="4" />
+        <circle cx="73" cy="274" r="4" fill="#38bdf8" />
+        <ellipse cx="73" cy="312" rx="18" ry="5" fill="#cbd5e1" stroke="#64748b" />
+        <text x="73" y="344" textAnchor="middle" fill="#fde047" fontSize="9.5" fontWeight="600">
+          [G] Cột sinh đồng vị
         </text>
       </g>
 
-      {/* 2. Thick Lead Shield Castle */}
+      {/* 2. Interlocking 5-Ring Lead Shield Castle */}
       <g style={{ cursor: "pointer" }} onClick={() => onSelectPart("lead_shield_castle")}>
         <rect
-          x="208"
-          y="88"
-          width="154"
-          height="244"
-          rx="8"
-          fill={cutaway ? "rgba(51,65,85,0.34)" : "rgba(71,85,105,0.86)"}
+          x="150"
+          y="108"
+          width="144"
+          height="210"
+          rx="7"
+          fill={cutaway ? "rgba(51,65,85,0.32)" : "rgba(71,85,105,0.84)"}
           stroke={strokeFor("lead_shield_castle", "#94a3b8")}
-          strokeWidth="3"
+          strokeWidth="2.5"
         />
-        {/* Left & right thick lead walls */}
-        <rect x="208" y="88" width="32" height="244" fill="#475569" stroke="#64748b" />
-        <rect x="330" y="88" width="32" height="244" fill="#475569" stroke="#64748b" />
-        <text x="285" y="78" textAnchor="middle" fill="#cbd5e1" fontSize="10" fontWeight="600">
-          Tháp chì giảm phông (Pb 3,5 cm)
+        {[0, 1, 2, 3, 4].map((tier) => {
+          const ty = 114 + tier * 40;
+          return (
+            <g key={tier}>
+              <rect x="150" y={ty} width="26" height="38" fill="#475569" stroke="#1e293b" />
+              <rect x="268" y={ty} width="26" height="38" fill="#475569" stroke="#1e293b" />
+            </g>
+          );
+        })}
+        <text x="222" y="101" textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontWeight="700">
+          [Pb] Tháp chì 5 tầng
         </text>
       </g>
 
-      {/* 3. End-Window GM Detector inside Castle */}
+      {/* 3. End-Window GM Detector Tube */}
       <g style={{ cursor: "pointer" }} onClick={() => onSelectPart("gm_end_window_tube")}>
         <rect
-          x="257"
-          y="112"
-          width="56"
-          height="108"
+          x="196"
+          y="122"
+          width="52"
+          height="94"
           rx="5"
           fill="#cbd5e1"
-          stroke={strokeFor("gm_end_window_tube", "#38bdf8")}
+          stroke={strokeFor("gm_end_window_tube", "#f59e0b")}
           strokeWidth="2"
         />
-        <rect x="259" y="216" width="52" height="6" fill="#d97706" />
-        <text x="285" y="162" textAnchor="middle" fill="#0f172a" fontSize="10" fontWeight="700">
+        <rect x="198" y="211" width="48" height="6" fill="#d97706" />
+        <text x="222" y="164" textAnchor="middle" fill="#0f172a" fontSize="9.5" fontWeight="800">
           Ống GM
         </text>
-        <text x="285" y="176" textAnchor="middle" fill="#1e293b" fontSize="8.5">
-          Cửa sổ mica
+        <text x="222" y="179" textAnchor="middle" fill="#1e293b" fontSize="8.5">
+          Cửa mica
         </text>
       </g>
 
-      {/* 4. Sample Planchet Dish & Upward Gamma/IC Electrons */}
+      {/* 4. 3-Shelf Sliding Rack & Aluminum Planchet */}
       <g style={{ cursor: "pointer" }} onClick={() => onSelectPart("sample_planchet")}>
-        <rect x="246" y="292" width="78" height="7" rx="2" fill="#334155" />
+        {[264, 282, 300].map((sy) => (
+          <line key={sy} x1="180" y1={sy} x2="264" y2={sy} stroke="#64748b" strokeWidth="1.5" strokeDasharray="3 2" />
+        ))}
+        <rect x="182" y="279" width="80" height="5" rx="2" fill="#94a3b8" />
         <ellipse
-          cx="285"
-          cy="286"
-          rx="28"
-          ry="7"
+          cx="222"
+          cy="275"
+          rx="24"
+          ry="6"
           fill="#38bdf8"
-          stroke={strokeFor("sample_planchet", "#e2e8f0")}
-          strokeWidth="2"
+          stroke={strokeFor("sample_planchet", "#f8fafc")}
+          strokeWidth="1.8"
         />
         {data.samplePlaced &&
-          [-14, 0, 14].map((dx) => (
+          [-12, 0, 12].map((dx) => (
             <line
               key={dx}
-              x1={285 + dx}
-              y1="276"
-              x2={285 + dx * 0.7}
-              y2="225"
+              x1={222 + dx}
+              y1="266"
+              x2={222 + dx * 0.65}
+              y2="221"
               stroke="#4ade80"
               strokeWidth="2"
               strokeDasharray="4 3"
             />
           ))}
-        <text x="285" y="316" textAnchor="middle" fill="#7dd3fc" fontSize="9.5">
-          Chén mẫu ({data.currentNetBq.toFixed(0)} Bq)
+        <text x="222" y="344" textAnchor="middle" fill="#7dd3fc" fontSize="9.5" fontWeight="600">
+          [P] Chén nhôm &amp; Khay 3 tầng
         </text>
       </g>
 
-      {/* 5. Coaxial BNC Cable */}
+      {/* 5. Coaxial BNC HV/Signal Cable */}
       <g style={{ cursor: "pointer" }} onClick={() => onSelectPart("bnc_coax_link")}>
         <path
-          d="M 285 88 C 285 42, 430 42, 456 178"
+          d="M 222 108 C 222 80, 326 80, 336 154"
           fill="none"
-          stroke={strokeFor("bnc_coax_link", "#64748b")}
-          strokeWidth="4.5"
+          stroke={strokeFor("bnc_coax_link", "#22d3ee")}
+          strokeWidth="3.5"
         />
-        <text x="382" y="54" textAnchor="middle" fill="#94a3b8" fontSize="9.5">
-          Cáp đồng trục BNC (HV 450 V)
+        <text x="304" y="96" textAnchor="middle" fill="#67e8f9" fontSize="9" fontWeight="700">
+          [HV] BNC 450V
         </text>
       </g>
 
-      {/* 6. Digital Scaler-Timer & Data Logger */}
+      {/* 6. 7-Segment Red LED Scaler-Timer + Laptop Data Logger */}
       <g style={{ cursor: "pointer" }} onClick={() => onSelectPart("scaler_timer_unit")}>
         <rect
-          x="442"
-          y="162"
-          width="202"
-          height="170"
-          rx="10"
+          x="316"
+          y="154"
+          width="132"
+          height="86"
+          rx="7"
           fill="#0f172a"
-          stroke={strokeFor("scaler_timer_unit", "#475569")}
-          strokeWidth="2.5"
+          stroke={strokeFor("scaler_timer_unit", "#4ade80")}
+          strokeWidth="2"
         />
-        <rect x="458" y="182" width="170" height="84" rx="6" fill="#052e16" stroke="#10b981" />
-        <text x="468" y="202" fill="#86efac" fontSize="10" fontWeight="700">
-          SCALER-TIMER · CỬA ĐẾM {data.gateSec.toFixed(0)}s
+        <rect x="325" y="164" width="114" height="36" rx="4" fill="#1f0508" stroke="#991b1b" />
+        <text x="432" y="189" textAnchor="end" fill="#ff4d4d" fontSize="16" fontFamily="monospace" fontWeight="900">
+          {sevenSegStr}
         </text>
-        <text
-          x="468"
-          y="232"
-          fill="#4ade80"
-          fontSize="20"
-          fontFamily="monospace"
-          fontWeight="700"
-        >
-          H = {data.currentNetBq.toFixed(1)} Bq
-        </text>
-        <text x="468" y="254" fill="#a7f3d0" fontSize="10.5" fontFamily="monospace">
-          t = {data.sampleElapsedSec.toFixed(0)} s · Phông = {data.backgroundBq.toFixed(1)} Bq
+        <text x="330" y="217" fill="#cbd5e1" fontSize="8.5" fontFamily="monospace">
+          GATE {data.gateSec}s · HV 450V
         </text>
         <circle
-          cx="618"
-          cy="298"
-          r="7"
+          cx="434"
+          cy="226"
+          r="4.5"
           fill={data.pulseFlashSec > 0 ? "#4ade80" : "#14532d"}
           stroke="#86efac"
         />
-        <text x="530" y="302" fill="#cbd5e1" fontSize="10">
-          Đã ghi {data.rows.length}/8 mốc Bảng 25.1
+
+        <rect x="324" y="250" width="116" height="58" rx="5" fill="#082f49" stroke="#38bdf8" strokeWidth="1.5" />
+        <text x="332" y="266" fill="#7dd3fc" fontSize="8.5" fontWeight="700">
+          DATA LOGGER PC
+        </text>
+        <text x="332" y="284" fill="#4ade80" fontSize="11" fontFamily="monospace" fontWeight="700">
+          H = {data.currentNetBq.toFixed(1)} Bq
+        </text>
+        <text x="332" y="300" fill="#bae6fd" fontSize="8.5" fontFamily="monospace">
+          Đã lưu: {data.rows.length}/8 mốc
+        </text>
+        <rect x="316" y="308" width="132" height="8" rx="2" fill="#64748b" />
+        <text x="382" y="344" textAnchor="middle" fill="#86efac" fontSize="9.5" fontWeight="600">
+          [ST] Scaler LED &amp; Logger
         </text>
       </g>
+
+      {/* ==================== LEFT BOTTOM: TABLE 25.1 METROLOGY (y = 364..548) ==================== */}
+      <rect x="16" y="364" width="446" height="184" rx="10" fill="#091322" stroke="#1e293b" />
+      <text x="28" y="384" fill="#38bdf8" fontSize="11" fontWeight="700">
+        ĐO LƯỜNG SỐ ĐẾM THÔ, TRỪ PHÔNG NỀN &amp; BẢNG 25.1 SGK (Δt = {data.gateSec} s)
+      </text>
+
+      <rect x="28" y="394" width="124" height="44" rx="6" fill="#0f172a" stroke="#334155" />
+      <text x="90" y="410" textAnchor="middle" fill="#94a3b8" fontSize="9">
+        Số xung thô N_đo
+      </text>
+      <text x="90" y="429" textAnchor="middle" fill="#f8fafc" fontSize="11.5" fontFamily="monospace" fontWeight="700">
+        {latestGross} ± {latestSigmaN.toFixed(0)}
+      </text>
+
+      <text x="160" y="421" textAnchor="middle" fill="#fbbf24" fontSize="14" fontWeight="800">
+        −
+      </text>
+
+      <rect x="169" y="394" width="102" height="44" rx="6" fill="#0f172a" stroke="#334155" />
+      <text x="220" y="410" textAnchor="middle" fill="#94a3b8" fontSize="9">
+        Xung phông N_bg
+      </text>
+      <text x="220" y="429" textAnchor="middle" fill="#fde047" fontSize="11.5" fontFamily="monospace" fontWeight="700">
+        {data.backgroundCounts} ({data.backgroundBq.toFixed(1)} Bq)
+      </text>
+
+      <text x="280" y="421" textAnchor="middle" fill="#4ade80" fontSize="14" fontWeight="800">
+        =
+      </text>
+
+      <rect x="290" y="394" width="160" height="44" rx="6" fill="#052e16" stroke="#15803d" />
+      <text x="370" y="410" textAnchor="middle" fill="#86efac" fontSize="9">
+        N_thực = {latestNet} xung ⇒ H(t)
+      </text>
+      <text x="370" y="429" textAnchor="middle" fill="#4ade80" fontSize="12" fontFamily="monospace" fontWeight="800">
+        H = {latestDispBq.toFixed(1)} Bq
+      </text>
+
+      <text x="28" y="456" fill="#cbd5e1" fontSize="9.5" fontWeight="600">
+        Bảng 25.1 SGK — Độ phóng xạ H(t) tại 8 thời điểm chuẩn (khoảng kẹp H₀/2 = 75,5 Bq ở 30–60 s):
+      </text>
+      {SCALER_TIMESTAMPS_SEC.map((ts, idx) => {
+        const bx = 28 + idx * 52;
+        const rec = rowByT.get(ts);
+        const inBracket =
+          halfAnalysis !== null &&
+          (ts === halfAnalysis.bracketFromSec || ts === halfAnalysis.bracketToSec);
+        return (
+          <g key={ts}>
+            <rect
+              x={bx}
+              y="464"
+              width="50"
+              height="70"
+              rx="5"
+              fill={inBracket ? "rgba(16,185,129,0.16)" : "#0f172a"}
+              stroke={inBracket ? "#4ade80" : rec ? "#38bdf8" : "#1e293b"}
+            />
+            <text x={bx + 25} y="482" textAnchor="middle" fill="#94a3b8" fontSize="9.5" fontFamily="monospace">
+              {ts}s
+            </text>
+            <line x1={bx + 4} y1="489" x2={bx + 46} y2="489" stroke="#1e293b" />
+            <text
+              x={bx + 25}
+              y="511"
+              textAnchor="middle"
+              fill={rec ? "#4ade80" : "#475569"}
+              fontSize="11"
+              fontFamily="monospace"
+              fontWeight="700"
+            >
+              {rec ? rec.displayedActivityBq : "—"}
+            </text>
+            <text x={bx + 25} y="527" textAnchor="middle" fill="#64748b" fontSize="8">
+              Bq
+            </text>
+          </g>
+        );
+      })}
+
+      <Ba137mDiagramPlotsColumn data={data} halfAnalysis={halfAnalysis} lnReg={lnReg} />
     </svg>
   );
 }

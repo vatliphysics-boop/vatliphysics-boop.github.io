@@ -1,12 +1,17 @@
 import * as THREE from "three";
 import {
-  createBncCable,
   createBoltedFlangeRing,
+  createCoaxialCable,
+  createCollimatorBarrel,
+  createExplodedRigController,
+  createGraduatedLinearRail,
+  createGraduatedScaleArc,
+  createHandwheelActuator,
   createInstancedParticlePool,
   createInstrumentChassis,
   createLabMaterialPalette,
-  createLeadCollimatorPig,
   createOpticalBench,
+  createViewPortWindow,
   tagPartGroup,
 } from "../../core/hardware-primitives";
 import { createSeededRng } from "../../core/types";
@@ -18,6 +23,7 @@ import {
   type ElectronSample3DPoint,
   type TwinChamberAlphaRay,
 } from "../../physics/atomic-models-engine";
+import { ATOMIC_MODELS_COMPONENTS } from "./parts";
 
 export interface AtomicModelsSceneLiveConfig {
   activeModel: AtomicModelId;
@@ -47,26 +53,43 @@ export function buildAtomicModelsScene(
   const root = new THREE.Group();
   const palette = createLabMaterialPalette();
 
-  // 1. Optical breadboard bench & dual NIM counter unit
+  // 1. Heavy Optical Stone/Metal Bench & Dual NIM Pulse Counter Unit
   const benchGroup = new THREE.Group();
-  benchGroup.add(createOpticalBench(9.2, 5.8, 0));
-  const chassis = createInstrumentChassis(1.55, 1.05, 1.05, 0x062c1e);
-  chassis.position.set(3.45, 0, 0);
+  benchGroup.add(createOpticalBench(9.4, 6.0, 0));
+
+  for (const zRail of [LANE_Z_THOMSON, LANE_Z_RUTHERFORD]) {
+    const rail = createGraduatedLinearRail(5.8, 0.5, 0.1);
+    rail.position.set(-0.65, 0.01, zRail);
+    benchGroup.add(rail);
+  }
+
+  const chassis = createInstrumentChassis(1.6, 1.1, 1.08, 0x062c1e);
+  chassis.position.set(3.5, 0, 0);
   chassis.rotation.y = -Math.PI / 2;
   benchGroup.add(chassis);
+
+  // Coaxial BNC cables from both chambers' detectors to pulse counters
   benchGroup.add(
-    createBncCable([
-      [CHAMBER_X + RING_RADIUS, 0.95, LANE_Z_THOMSON],
-      [2.65, 0.35, -0.95],
-      [2.95, 0.48, -0.35],
-    ]),
+    createCoaxialCable(
+      [
+        [CHAMBER_X + RING_RADIUS, 0.92, LANE_Z_THOMSON],
+        [2.68, 0.28, -1.05],
+        [2.96, 0.52, -0.36],
+      ],
+      0.028,
+      0x0f172a,
+    ),
   );
   benchGroup.add(
-    createBncCable([
-      [CHAMBER_X + RING_RADIUS, 0.95, LANE_Z_RUTHERFORD],
-      [2.65, 0.35, 0.95],
-      [2.95, 0.48, 0.35],
-    ]),
+    createCoaxialCable(
+      [
+        [CHAMBER_X + RING_RADIUS, 0.92, LANE_Z_RUTHERFORD],
+        [2.68, 0.28, 1.05],
+        [2.96, 0.52, 0.36],
+      ],
+      0.028,
+      0x1e3a8a,
+    ),
   );
   tagPartGroup(benchGroup, "readout-bench");
   root.add(benchGroup);
@@ -75,30 +98,85 @@ export function buildAtomicModelsScene(
   const twinStageGroup = new THREE.Group();
   root.add(twinStageGroup);
 
-  // 2. Twin Collimated Alpha Guns (-X shooting toward +X)
+  // 2. Twin Precision Collimated Alpha Barrels (-X shooting toward +X)
   const gunsGroup = new THREE.Group();
-  for (const zLane of [LANE_Z_THOMSON, LANE_Z_RUTHERFORD]) {
-    const pig = createLeadCollimatorPig(1.15, 0.34, 0.07);
-    pig.position.set(-2.65, 1.05, zLane);
-    gunsGroup.add(pig);
+  const gunHandwheels = [
+    createHandwheelActuator(0.18, 4),
+    createHandwheelActuator(0.18, 4),
+  ];
+  [LANE_Z_THOMSON, LANE_Z_RUTHERFORD].forEach((zLane, idx) => {
+    const barrel = createCollimatorBarrel(1.22, 0.34, 0.065);
+    barrel.position.set(-2.68, 1.05, zLane);
+    gunsGroup.add(barrel);
 
     const stand = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.2, 0.72, 16),
+      new THREE.CylinderGeometry(0.14, 0.22, 0.74, 18),
       palette.darkAnodized,
     );
-    stand.position.set(-2.65, 0.36, zLane);
+    stand.position.set(-2.68, 0.38, zLane);
     gunsGroup.add(stand);
 
-    const flange = createBoltedFlangeRing(0.32, 0.14, 0.08, 8);
+    const flange = createBoltedFlangeRing(0.35, 0.14, 0.08, 10);
     flange.rotation.y = Math.PI / 2;
-    flange.position.set(-1.92, 1.05, zLane);
+    flange.position.set(-1.86, 1.05, zLane);
     gunsGroup.add(flange);
-  }
+
+    const hw = gunHandwheels[idx];
+    hw.group.position.set(-2.68, 1.05, zLane + (idx === 0 ? -0.44 : 0.44));
+    if (idx === 0) hw.group.rotation.y = Math.PI;
+    hw.setNormalized(0.35);
+    gunsGroup.add(hw.group);
+  });
   tagPartGroup(gunsGroup, "twin-alpha-guns");
   twinStageGroup.add(gunsGroup);
 
-  // Outer vacuum dome covers (hidden when cutaway = true)
+  // Outer vacuum dome covers & top viewport lids (hidden when cutaway = true)
   const cutawayCovers: THREE.Object3D[] = [];
+
+  // Helper to build precision vacuum chamber housing with bolted ConFlat ring & top quartz viewport
+  function buildVacuumChamberShell(frameHex: number): {
+    pedestal: THREE.Group;
+    domeAssembly: THREE.Group;
+  } {
+    const pedestal = new THREE.Group();
+    const basePlate = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.98, 2.04, 0.14, 52),
+      palette.darkAnodized,
+    );
+    basePlate.position.y = -0.98;
+    pedestal.add(basePlate);
+
+    const bottomFlange = createBoltedFlangeRing(2.04, 1.88, 0.08, 18);
+    bottomFlange.rotation.x = Math.PI / 2;
+    bottomFlange.position.y = -0.9;
+    pedestal.add(bottomFlange);
+
+    // Side quartz observation port facing front/outer side
+    const sidePort = createViewPortWindow(0.36, 0.07, 8, frameHex);
+    sidePort.position.set(0, -0.08, frameHex === 0xd4a44c ? 1.96 : -1.96);
+    if (frameHex !== 0xd4a44c) sidePort.rotation.y = Math.PI;
+
+    const domeAssembly = new THREE.Group();
+    const cylWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.94, 1.94, 1.66, 52, 1, true),
+      palette.borosilicateGlass,
+    );
+    cylWall.position.y = -0.08;
+    domeAssembly.add(cylWall);
+    domeAssembly.add(sidePort);
+
+    const topFlange = createBoltedFlangeRing(2.02, 1.84, 0.08, 18);
+    topFlange.rotation.x = Math.PI / 2;
+    topFlange.position.y = 0.76;
+    domeAssembly.add(topFlange);
+
+    const topViewport = createViewPortWindow(0.92, 0.08, 12, frameHex);
+    topViewport.rotation.x = Math.PI / 2;
+    topViewport.position.y = 0.82;
+    domeAssembly.add(topViewport);
+
+    return { pedestal, domeAssembly };
+  }
 
   // 3. Chamber A: Thomson Plum-Pudding Diffuse Positive Sphere
   const thomsonGroup = new THREE.Group();
@@ -119,7 +197,14 @@ export function buildAtomicModelsScene(
   );
   thomsonGroup.add(thomsonDiffuseSphere);
 
-  // Embedded stationary electrons inside Thomson plum-pudding sphere
+  // Target mount post for Chamber A
+  const thomsonPost = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.07, 0.85, 14),
+    palette.brass,
+  );
+  thomsonPost.position.y = -0.56;
+  thomsonGroup.add(thomsonPost);
+
   const elecMat = new THREE.MeshStandardMaterial({
     color: 0x38bdf8,
     emissive: 0x0284c7,
@@ -139,27 +224,40 @@ export function buildAtomicModelsScene(
     thomsonGroup.add(eMesh);
   }
 
-  const thomsonPedestal = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.92, 1.98, 0.12, 48),
-    palette.darkAnodized,
-  );
-  thomsonPedestal.position.y = -0.98;
-  thomsonGroup.add(thomsonPedestal);
-
-  const thomsonDome = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.94, 1.94, 1.65, 48, 1, true),
-    palette.borosilicateGlass,
-  );
-  thomsonDome.position.y = -0.12;
-  thomsonGroup.add(thomsonDome);
-  cutawayCovers.push(thomsonDome);
+  const thomsonShell = buildVacuumChamberShell(0x94a3b8);
+  thomsonGroup.add(thomsonShell.pedestal);
+  thomsonGroup.add(thomsonShell.domeAssembly);
+  cutawayCovers.push(thomsonShell.domeAssembly);
 
   tagPartGroup(thomsonGroup, "chamber-thomson");
   twinStageGroup.add(thomsonGroup);
 
-  // 4. Chamber B: Rutherford Concentrated Nucleus + Classical Planetary Orbits
+  // 4. Chamber B: Rutherford Concentrated Nucleus + Gold Foil Frame + Planetary Orbits
   const rutherfordGroup = new THREE.Group();
   rutherfordGroup.position.set(CHAMBER_X, 1.05, LANE_Z_RUTHERFORD);
+
+  // Thin translucent gold foil frame holding the nuclear target
+  const foilFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.03, 0.68, 0.68),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xfacc15,
+      emissive: 0x854d0e,
+      emissiveIntensity: 0.22,
+      transparent: true,
+      opacity: 0.24,
+      roughness: 0.2,
+      metalness: 0.6,
+      depthWrite: false,
+    }),
+  );
+  rutherfordGroup.add(foilFrame);
+
+  const rutherfordPost = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.07, 0.85, 14),
+    palette.brass,
+  );
+  rutherfordPost.position.y = -0.56;
+  rutherfordGroup.add(rutherfordPost);
 
   const nucleusMat = new THREE.MeshStandardMaterial({
     color: 0xff4d4f,
@@ -181,7 +279,6 @@ export function buildAtomicModelsScene(
   );
   rutherfordGroup.add(coulombGlow);
 
-  // Classical planetary orbits around tiny nucleus
   const orbitRingMat = new THREE.MeshBasicMaterial({
     color: 0x38bdf8,
     transparent: true,
@@ -205,46 +302,50 @@ export function buildAtomicModelsScene(
     rutherfordGroup.add(orbitPivot);
   }
 
-  const rutherfordPedestal = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.92, 1.98, 0.12, 48),
-    palette.darkAnodized,
-  );
-  rutherfordPedestal.position.y = -0.98;
-  rutherfordGroup.add(rutherfordPedestal);
-
-  const rutherfordDome = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.94, 1.94, 1.65, 48, 1, true),
-    palette.borosilicateGlass,
-  );
-  rutherfordDome.position.y = -0.12;
-  rutherfordGroup.add(rutherfordDome);
-  cutawayCovers.push(rutherfordDome);
+  const rutherfordShell = buildVacuumChamberShell(0xd4a44c);
+  rutherfordGroup.add(rutherfordShell.pedestal);
+  rutherfordGroup.add(rutherfordShell.domeAssembly);
+  cutawayCovers.push(rutherfordShell.domeAssembly);
 
   tagPartGroup(rutherfordGroup, "chamber-rutherford");
   twinStageGroup.add(rutherfordGroup);
 
-  // 5. Comparative ZnS Scintillation Rings around both chambers
+  // 5. Comparative Surround ZnS Scintillation Rings + Brass Graduated Protractor Arcs
   const znsGroup = new THREE.Group();
   const znsMat = new THREE.MeshStandardMaterial({
     color: 0x86efac,
     emissive: 0x15803d,
-    emissiveIntensity: 0.45,
+    emissiveIntensity: 0.48,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.8,
     side: THREE.DoubleSide,
   });
   for (const zLane of [LANE_Z_THOMSON, LANE_Z_RUTHERFORD]) {
     const band = new THREE.Mesh(
-      new THREE.CylinderGeometry(RING_RADIUS, RING_RADIUS, 0.48, 64, 1, true, -Math.PI * 0.42, Math.PI * 1.84),
+      new THREE.CylinderGeometry(
+        RING_RADIUS,
+        RING_RADIUS,
+        0.48,
+        64,
+        1,
+        true,
+        -Math.PI * 0.42,
+        Math.PI * 1.84,
+      ),
       znsMat,
     );
     band.position.set(CHAMBER_X, 1.05, zLane);
     znsGroup.add(band);
+
+    const scaleArc = createGraduatedScaleArc(RING_RADIUS - 0.08, -155, 155, 30, 5);
+    scaleArc.rotation.x = -Math.PI / 2;
+    scaleArc.position.set(CHAMBER_X, 0.2, zLane);
+    znsGroup.add(scaleArc);
   }
   tagPartGroup(znsGroup, "zns-twin-rings");
   twinStageGroup.add(znsGroup);
 
-  // 6. InstancedMesh Twin Collimated Alpha Beams (> 300 continuous α particles across both chambers!)
+  // 6. InstancedMesh Twin Collimated Alpha Beams (340 continuous α particles across both chambers)
   const alphaPool = createInstancedParticlePool(340, 0.048, 0x7dd3fc, 8);
   twinStageGroup.add(alphaPool.mesh);
 
@@ -261,17 +362,13 @@ export function buildAtomicModelsScene(
     ray: sampleTwinChamberAlphaPair(() => rng.next()),
   }));
 
-  // 7. Mode 3: 3D Hydrogen 1s Quantum Probability Cloud Stage
+  // 7. Mode 3: 3D Hydrogen 1s Quantum Probability Cloud Chamber
   const cloudStageGroup = new THREE.Group();
   cloudStageGroup.position.set(0, 1.45, 0);
 
-  const protonCore = new THREE.Mesh(
-    new THREE.SphereGeometry(0.095, 20, 20),
-    nucleusMat,
-  );
+  const protonCore = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 20), nucleusMat);
   cloudStageGroup.add(protonCore);
 
-  // Reference Bohr shells (1 a0 and 2 a0) + equatorial z = 0 plane ring
   const shell1a0 = new THREE.Mesh(
     new THREE.SphereGeometry(1 * CLOUD_SCALE, 28, 20),
     new THREE.MeshBasicMaterial({
@@ -304,6 +401,12 @@ export function buildAtomicModelsScene(
   cloudBase.position.y = -1.38;
   cloudStageGroup.add(cloudBase);
 
+  const cloudTopViewport = createViewPortWindow(1.15, 0.08, 12, 0x38bdf8);
+  cloudTopViewport.rotation.x = Math.PI / 2;
+  cloudTopViewport.position.y = 1.42;
+  cloudStageGroup.add(cloudTopViewport);
+  cutawayCovers.push(cloudTopViewport);
+
   const cloudPool = createInstancedParticlePool(MAX_ELECTRON_SAMPLES, 0.036, 0x38bdf8, 8);
   cloudStageGroup.add(cloudPool.mesh);
 
@@ -317,12 +420,25 @@ export function buildAtomicModelsScene(
   tagPartGroup(cloudStageGroup, "quantum-cloud-chamber");
   root.add(cloudStageGroup);
 
+  // 8. Exploded View Rig Controller with 3D Dashed Guide Lines
+  const explodedRig = createExplodedRigController(
+    root,
+    {
+      "twin-alpha-guns": gunsGroup,
+      "chamber-thomson": thomsonGroup,
+      "chamber-rutherford": rutherfordGroup,
+      "zns-twin-rings": znsGroup,
+      "quantum-cloud-chamber": cloudStageGroup,
+      "readout-bench": benchGroup,
+    },
+    ATOMIC_MODELS_COMPONENTS,
+  );
+
   const colInner1s = new THREE.Color(0x38bdf8);
   const colOuter1s = new THREE.Color(0x93c5fd);
   let lastCloudCount = -1;
   let lastCloudFirstId = -1;
 
-  // Highlight ring for selected part
   const selectIndicator = new THREE.Mesh(
     new THREE.TorusGeometry(1.98, 0.045, 10, 64),
     new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
@@ -338,6 +454,9 @@ export function buildAtomicModelsScene(
         cov.visible = !enabled;
       }
     },
+    setExploded(amount) {
+      explodedRig.setExploded(amount);
+    },
     setSelectedPart(partId) {
       if (!partId) {
         selectIndicator.visible = false;
@@ -349,7 +468,7 @@ export function buildAtomicModelsScene(
       } else if (partId === "chamber-rutherford") {
         selectIndicator.position.set(CHAMBER_X, 0.16, LANE_Z_RUTHERFORD);
       } else if (partId === "twin-alpha-guns") {
-        selectIndicator.position.set(-2.65, 0.16, 0);
+        selectIndicator.position.set(-2.68, 0.16, 0);
       } else if (partId === "quantum-cloud-chamber") {
         selectIndicator.position.set(0, 0.16, 0);
       } else {
@@ -363,7 +482,6 @@ export function buildAtomicModelsScene(
       twinStageGroup.visible = !isCloudMode;
       cloudStageGroup.visible = isCloudMode;
 
-      // Positive charge visibility toggle
       thomsonSphereMat.opacity = cfg.showPositiveCharge ? 0.38 : 0.08;
       thomsonSphereMat.emissiveIntensity = cfg.showPositiveCharge ? 0.34 : 0.04;
       coulombGlow.visible = cfg.showPositiveCharge;
@@ -371,15 +489,15 @@ export function buildAtomicModelsScene(
       protonCore.scale.setScalar(cfg.showPositiveCharge ? 1.1 : 0.7);
 
       if (!isCloudMode) {
-        // Orbit classical electrons in Chamber B
         orbitElectrons.forEach((el, idx) => {
           const ang = elapsedSec * (idx === 0 ? 2.4 : -1.9) + idx * 1.7;
           el.position.set(Math.cos(ang) * 0.84, 0, Math.sin(ang) * 0.84);
         });
 
-        // Step >300 continuous Twin Chamber α particles
         const speed = cfg.beamRunning ? 4.4 : 0;
+        const expAmt = explodedRig.getAmount();
         let outIdx = 0;
+
         for (const p of beamParticles) {
           if (speed > 0) {
             p.progress += speed * dt;
@@ -389,7 +507,11 @@ export function buildAtomicModelsScene(
             }
           }
 
-          const laneZ = p.lane === "thomson" ? LANE_Z_THOMSON : LANE_Z_RUTHERFORD;
+          const laneZ =
+            p.lane === "thomson"
+              ? LANE_Z_THOMSON - 0.85 * expAmt
+              : LANE_Z_RUTHERFORD + 0.85 * expAmt;
+          const chamberY = 1.05 + 1.35 * expAmt;
           const yOff = p.ray.yOffsetNorm * 0.24;
           const zOff = p.ray.zOffsetNorm * 0.24;
 
@@ -400,24 +522,20 @@ export function buildAtomicModelsScene(
           let pScale = 1.0;
 
           if (p.progress <= 0) {
-            // Incoming collimated ray from alpha gun (-2.2) to target center (CHAMBER_X)
             wx = CHAMBER_X + p.progress;
-            wy = 1.05 + yOff;
+            wy = chamberY + yOff;
             wz = laneZ + zOff;
           } else if (p.lane === "thomson") {
-            // Chamber A (Thomson): entire α beam deflects < 0.1°!
             const rad = (p.ray.thomsonSignedDeg * Math.PI) / 180;
             wx = CHAMBER_X + p.progress * Math.cos(rad);
-            wy = 1.05 + yOff;
+            wy = chamberY + yOff;
             wz = laneZ + zOff + p.progress * Math.sin(rad);
           } else {
-            // Chamber B (Rutherford): straight (>99%), wide Coulomb curve, or >90° backscatter!
             const rad = (p.ray.rutherfordSignedDeg * Math.PI) / 180;
-            // Smooth hyperbolic bend near periapsis (0 .. 0.35)
             const blend = Math.min(1, p.progress / 0.28);
             const effRad = rad * blend;
             wx = CHAMBER_X + p.progress * Math.cos(effRad);
-            wy = 1.05 + yOff * (1 + 0.15 * p.progress);
+            wy = chamberY + yOff * (1 + 0.15 * p.progress);
             wz = laneZ + zOff * (1 - 0.5 * blend) + p.progress * Math.sin(effRad);
 
             if (p.ray.category === "backscatter") {
@@ -429,7 +547,6 @@ export function buildAtomicModelsScene(
             }
           }
 
-          // Dim inactive lane slightly if user singled out only Thomson or only Rutherford
           if (!cfg.compareSideBySide && cfg.activeModel !== p.lane) {
             pScale *= 0.65;
           }
@@ -439,7 +556,6 @@ export function buildAtomicModelsScene(
         }
         alphaPool.commit(outIdx);
       } else {
-        // Mode 3: Sync 3D Hydrogen 1s Quantum Cloud InstancedMesh
         const pts = cfg.cloud3DPoints;
         const firstId = pts.length > 0 ? pts[pts.length - 1].id : 0;
         if (pts.length !== lastCloudCount || firstId !== lastCloudFirstId) {

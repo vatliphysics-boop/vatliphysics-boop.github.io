@@ -24,6 +24,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Kí hiệu R (Hình 21.2 SGK tr. 91): Phát chùm hạt alpha mang điện tích dương (+2e, chính là hạt nhân nguyên tử He) bắn thẳng vào lá vàng D.",
     roleEn: "Emits positively charged alpha particles (helium-4 nuclei) directed at gold foil D",
     category: "source",
+    pinCode: "R",
+    pinLabel: "R · Nguồn hạt α",
+    pinAccent: "#fbbf24",
+    anchor3D: [-6.6, 1.35, 0],
+    explodedOffset: [-3.6, 1.4, 0],
+    inspectCameraOffset: [-2.4, 1.8, -3.2],
+    materialVi: "Viên nguồn phóng xạ ²¹⁴Bi / ²²⁶Ra đặt trong ống đồng thau chuẩn trực trung tâm.",
+    whatIfRemovedVi: "Không có chùm hạt dò mang điện dương (+2e) năng lượng cao bắn vào nguyên tử vàng nên không xảy ra hiện tượng tán xạ.",
   },
   {
     id: "source-housing",
@@ -32,6 +40,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Khối chì bao quanh nguồn R (Hình 21.2 SGK): Hấp thụ hạt α bay lệch hướng, chỉ cho chùm hạt α hẹp phóng thẳng tới lá vàng D.",
     roleEn: "Contains and shields radioactive source R, allowing a narrow beam toward foil D",
     category: "source",
+    pinCode: "Pb",
+    pinLabel: "Khối chì chắn nguồn",
+    pinAccent: "#94a3b8",
+    anchor3D: [-6.8, 0.8, 0],
+    explodedOffset: [-4.8, -0.6, 0],
+    inspectCameraOffset: [-2.6, 1.8, -3.4],
+    materialVi: "Chì nguyên chất mật độ cao (11,34 g/cm³) đúc nguyên khối dày 40 mm.",
+    whatIfRemovedVi: "Hạt α phát ra đẳng hướng mọi phía đập trực tiếp lên khắp màn huỳnh quang S, xóa nhòa hoàn toàn phép đo góc lệch θ do lá vàng gây ra.",
   },
 
   // Collimation
@@ -42,6 +58,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Khe hẹp định hướng chùm hạt α mảnh, song song trước khi tới lá vàng D ở tâm hộp chân không G.",
     roleEn: "Creates a narrow parallel alpha beam directed at target foil D",
     category: "collimator",
+    pinCode: "C",
+    pinLabel: "Ống chuẩn trực hẹp",
+    pinAccent: "#eab308",
+    anchor3D: [-4.8, 0.8, 0],
+    explodedOffset: [-1.8, 0.8, 0],
+    inspectCameraOffset: [-2.0, 1.6, -2.8],
+    materialVi: "Ống chì – đồng thau khoan lỗ khẩu độ hẹp dưới 1 mm.",
+    whatIfRemovedVi: "Chùm tia tới bị phân kì rộng ngay từ đầu khiến không thể phân biệt hạt lệch góc nhỏ với hạt đi thẳng tại vị trí (1).",
   },
 
   // Target (D)
@@ -52,6 +76,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Kí hiệu D (Hình 21.2 SGK tr. 91): Lá vàng rất mỏng (độ dày chỉ khoảng 4·10⁻⁷ m) đặt tại tâm hộp chân không G để khảo sát hạt α đi xuyên qua và tán xạ.",
     roleEn: "Scattering target — ultra-thin gold leaf (~4×10⁻⁷ m) at center of chamber G",
     category: "target",
+    pinCode: "D",
+    pinLabel: "D · Lá vàng mỏng",
+    pinAccent: "#fde047",
+    anchor3D: [0, 1.85, 0],
+    explodedOffset: [0, 2.2, 0],
+    inspectCameraOffset: [-1.8, 1.6, -2.8],
+    materialVi: "Vàng ròng ¹⁹⁷Au (Z = 79) dát siêu mỏng cỡ 4·10⁻⁷ m (~1 000 lớp nguyên tử).",
+    whatIfRemovedVi: "Nếu lá vàng quá dày hạt α bị hấp thụ hết hoặc tán xạ nhiều lần; nếu tháo lá vàng D thì 100% hạt α bay thẳng tới 0°.",
   },
   {
     id: "foil-holder",
@@ -60,6 +92,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Khung và trụ đỡ giữ lá vàng mỏng D cố định thẳng đứng tại chính tâm vòng màn S.",
     roleEn: "Holds gold foil D fixed vertically at the center of the apparatus",
     category: "target",
+    pinCode: "H",
+    pinLabel: "Khung gá lá vàng",
+    pinAccent: "#d4a44c",
+    anchor3D: [0, 0.2, 0],
+    explodedOffset: [0, -0.8, 0],
+    inspectCameraOffset: [-1.8, 1.5, -2.8],
+    materialVi: "Khung kẹp đồng thau gia công chính xác định tâm trùng trục xoay kính M.",
+    whatIfRemovedVi: "Lá vàng siêu mỏng bị cong hoặc lệch khỏi tâm vòng chia độ, làm sai lệch toàn bộ phép đọc góc tán xạ θ.",
   },
 
   // Detection (S & M)
@@ -70,6 +110,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Kí hiệu S (Hình 21.2 SGK tr. 91): Màn/kính có phủ chất huỳnh quang (ZnS) — mỗi khi một hạt α đập vào sẽ phát ra một đốm sáng lóe nhỏ để kính hiển vi M ghi nhận.",
     roleEn: "Screen coated with fluorescent zinc sulfide — emits a tiny light flash upon each alpha impact",
     category: "detector",
+    pinCode: "S",
+    pinLabel: "S · Màn huỳnh quang",
+    pinAccent: "#4ade80",
+    anchor3D: [4.4, 1.05, 6.1],
+    explodedOffset: [0, 2.8, 0],
+    inspectCameraOffset: [2.2, 2.0, -3.5],
+    materialVi: "Vành kính phủ lớp tinh thể kẽm sunfua pha bạc ZnS(Ag) lân quang lục (τ ≈ 0,42 s).",
+    whatIfRemovedVi: "Hạt α hoàn toàn không nhìn thấy bằng mắt thường; thiếu màn S sẽ không có các chớp sáng nhấp nháy để đếm hạt tại từng góc θ.",
   },
   {
     id: "rotating-microscope",
@@ -78,6 +126,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Kí hiệu M (Hình 21.2 SGK tr. 91): Kính hiển vi xoay quanh lá vàng D từ vị trí (1) (đối diện nguồn R, 0°) đến vị trí (2) (lệch > 90°) để quan sát và đếm các đốm sáng trên màn S.",
     roleEn: "Microscope rotating from position (1) to position (2) to observe flashes on screen S",
     category: "measurement",
+    pinCode: "M",
+    pinLabel: "M · Kính hiển vi",
+    pinAccent: "#38bdf8",
+    anchor3D: [11.5, 0.9, 0],
+    explodedOffset: [2.8, 1.2, -2.0],
+    inspectCameraOffset: [2.4, 1.8, -3.2],
+    materialVi: "Ống kính hiển vi quang học đồng thau độ mở lớn gắn trên tay đòn quay đồng trục.",
+    whatIfRemovedVi: "Đốm lóe ZnS do một hạt α đơn lẻ tạo ra quá nhỏ và mờ, mắt thường không phóng đại sẽ không đếm chính xác được tần suất tại góc lớn (2).",
   },
   {
     id: "angular-scale",
@@ -86,6 +142,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Thước chia độ từ 0° đến 180° quanh trục lá vàng D giúp xác định góc quan sát của kính hiển vi M (vị trí (1) tại 0° và vị trí (2) tại góc > 90°).",
     roleEn: "Protractor ring measuring angular position of microscope M from 0° to 180°",
     category: "measurement",
+    pinCode: "θ",
+    pinLabel: "Thước chia độ góc",
+    pinAccent: "#fbbf24",
+    anchor3D: [0, -1.2, 7.6],
+    explodedOffset: [0, -1.6, 0],
+    inspectCameraOffset: [0, 2.8, -4.5],
+    materialVi: "Vành đồng thau khắc vạch chia độ chuẩn từ 0° đến 180°.",
+    whatIfRemovedVi: "Không xác định được định lượng góc tán xạ θ để kiểm chứng quy luật N(θ) ∝ 1/sin⁴(θ/2).",
   },
 
   // Structure (G & P)
@@ -96,6 +160,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Kí hiệu G (Hình 21.2 SGK tr. 91): Hộp kín đã rút chân không bao bọc nguồn R, lá vàng D và màn S để hạt α không va chạm với phân tử không khí.",
     roleEn: "Evacuated cylindrical chamber preventing alpha particles from colliding with air",
     category: "structure",
+    pinCode: "G",
+    pinLabel: "G · Hộp chân không",
+    pinAccent: "#7dd3fc",
+    anchor3D: [0, 3.2, -8.8],
+    explodedOffset: [0, 6.2, 0],
+    inspectCameraOffset: [0, 3.5, -5.5],
+    materialVi: "Buồng trụ kim loại kín khí ghép gioăng cao su chân không chịu áp suất thấp ~10⁻⁵ mmHg.",
+    whatIfRemovedVi: "Ở áp suất khí quyển, hạt α chỉ đi được vài cm trong không khí là bị ion hóa dừng lại và tán xạ hỗn loạn bởi phân tử N₂, O₂ trước khi tới màn S.",
   },
   {
     id: "chamber-window",
@@ -104,6 +176,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Thành trong suốt (mở cắt lớp ở Hình 21.2a) giúp học sinh nhìn rõ cấu tạo R–D–S–M bên trong hộp chân không G.",
     roleEn: "Transparent / cutaway wall revealing R, D, S, M inside chamber G",
     category: "structure",
+    pinCode: "W",
+    pinLabel: "Nắp kính quan sát G",
+    pinAccent: "#93c5fd",
+    anchor3D: [0, 3.8, 0],
+    explodedOffset: [0, 4.8, 0],
+    inspectCameraOffset: [0, 3.5, -5.0],
+    materialVi: "Kính borosilicate dày chịu lực nén áp suất khí quyển.",
+    whatIfRemovedVi: "Mất độ kín chân không của buồng G; không khí tràn vào làm tắt chùm hạt α.",
   },
   {
     id: "base-platform",
@@ -112,6 +192,14 @@ export const RUTHERFORD_COMPONENTS: readonly ApparatusComponent[] = [
     role: "Kí hiệu P (Hình 21.2a SGK tr. 91): Chân đế vững chắc kèm ống dẫn hút chân không đỡ toàn bộ hộp G và trục xoay của kính hiển vi M.",
     roleEn: "Pedestal stand and vacuum port supporting chamber G and rotating microscope M",
     category: "structure",
+    pinCode: "P",
+    pinLabel: "P · Chân đế & Ống hút",
+    pinAccent: "#cbd5e1",
+    anchor3D: [0, -4.2, 0],
+    explodedOffset: [0, -2.8, 0],
+    inspectCameraOffset: [-2.8, 1.8, -4.8],
+    materialVi: "Gang đúc sơn tĩnh điện chống rung tích hợp van khóa và ống đồng nối bơm hút chân không.",
+    whatIfRemovedVi: "Toàn bộ hệ quang – cơ mất độ đồng trục và không có đường ống rút không khí khỏi buồng G.",
   },
 ] as const;
 
@@ -413,6 +501,9 @@ export const INITIAL_RUTHERFORD_V3_STATE: RutherfordV3PersistedState = {
  */
 export function probeWebGLSupport(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") {
+    return false;
+  }
+  if ((window as Window & { __FORCE_DISABLE_WEBGL__?: boolean }).__FORCE_DISABLE_WEBGL__) {
     return false;
   }
   try {

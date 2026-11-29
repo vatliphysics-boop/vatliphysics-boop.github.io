@@ -136,6 +136,16 @@ export function RutherfordPartsInspector({
               ({selectedComponent.nameEn})
             </span>
             <div style={{ marginTop: "4px" }}>{selectedComponent.role}</div>
+            {selectedComponent.materialVi && (
+              <div style={{ marginTop: "6px", fontSize: "12.5px", color: "#1e40af" }}>
+                <strong>Vật liệu &amp; chế tạo:</strong> {selectedComponent.materialVi}
+              </div>
+            )}
+            {selectedComponent.whatIfRemovedVi && (
+              <div style={{ marginTop: "4px", fontSize: "12.5px", color: "#9a3412" }}>
+                <strong>Nếu tháo bỏ / hỏng:</strong> {selectedComponent.whatIfRemovedVi}
+              </div>
+            )}
           </div>
           <button
             type="button"

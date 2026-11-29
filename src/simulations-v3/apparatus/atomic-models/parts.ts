@@ -6,7 +6,8 @@ export type AtomicCameraMode =
   | "thomson_focus"
   | "rutherford_focus"
   | "cloud_3d"
-  | "cutaway";
+  | "cutaway"
+  | "exploded";
 
 export const ATOMIC_MODELS_COMPONENTS: readonly ApparatusComponent[] = [
   {
@@ -15,6 +16,14 @@ export const ATOMIC_MODELS_COMPONENTS: readonly ApparatusComponent[] = [
     nameEn: "Twin Collimated Alpha Guns",
     role: "Phát hai chùm hạt α chuẩn trực song song có cùng động năng bắn đồng thời vào Buồng A (Thomson) và Buồng B (Rutherford) để đối chứng trực tiếp.",
     category: "source",
+    pinCode: "R₁₂",
+    pinLabel: "Súng chuẩn trực α kép",
+    pinAccent: "#fbbf24",
+    anchor3D: [-2.65, 1.38, 0],
+    explodedOffset: [-1.45, 0.55, 0],
+    inspectCameraOffset: [-1.7, 1.45, 2.8],
+    materialVi: "Hai nòng chuẩn trực chì nguyên chất dày 38 mm lót bạc khẩu độ đồng thau và mặt bích chân không thép không gỉ CF-40.",
+    whatIfRemovedVi: "Nếu thiếu nòng chuẩn trực chì kép, hạt α phóng đẳng hướng ra mọi phía thay vì tạo hai chùm tia song song cùng động năng, làm mất điều kiện đối chứng công bằng giữa hai mô hình.",
   },
   {
     id: "chamber-thomson",
@@ -22,6 +31,14 @@ export const ATOMIC_MODELS_COMPONENTS: readonly ApparatusComponent[] = [
     nameEn: "Chamber A · Thomson Diffuse Sphere Target",
     role: "Điện tích dương trải đều khắp hình cầu nguyên tử (~10⁻¹⁰ m) có các electron nằm rải rác bên trong; điện trường ở mọi nơi đều yếu nên toàn bộ chùm α đi xuyên thẳng với góc lệch θ < 0,1°.",
     category: "target",
+    pinCode: "A",
+    pinLabel: "Buồng A · Thomson",
+    pinAccent: "#7dd3fc",
+    anchor3D: [0.35, 1.38, -1.65],
+    explodedOffset: [0, 1.35, -0.85],
+    inspectCameraOffset: [-1.35, 1.4, 2.55],
+    materialVi: "Buồng chân không thép không gỉ gắn cửa sổ thạch anh quan sát mục tiêu cầu điện tích dương phân bố đều (~10⁻¹⁰ m).",
+    whatIfRemovedVi: "Nếu bỏ buồng đối chứng Thomson, học sinh khó nhận ra mâu thuẫn định lượng: khối cầu dương trải đều chỉ gây góc lệch cực đại θ ≈ 0,02° (< 0,1°), không bao giờ làm bật ngược hạt α.",
   },
   {
     id: "chamber-rutherford",
@@ -29,6 +46,14 @@ export const ATOMIC_MODELS_COMPONENTS: readonly ApparatusComponent[] = [
     nameEn: "Chamber B · Rutherford Concentrated Nucleus",
     role: "Toàn bộ điện tích dương tập trung tại hạt nhân cực nhỏ (~10⁻¹⁵ m) ở tâm: > 99% hạt α đi thẳng qua khoảng trống, nhưng các tia đi sát tâm bị đẩy Coulomb lệch góc lớn và bật ngược > 90°.",
     category: "target",
+    pinCode: "B",
+    pinLabel: "Buồng B · Rutherford",
+    pinAccent: "#fb7185",
+    anchor3D: [0.35, 1.38, 1.65],
+    explodedOffset: [0, 1.35, 0.85],
+    inspectCameraOffset: [-1.35, 1.4, 2.65],
+    materialVi: "Buồng chân không thép không gỉ 316L kèm khung gá lá vàng mỏng ¹⁹⁷Au (~4·10⁻⁷ m) chứa hạt nhân đặc kích thước ~10⁻¹⁵ m.",
+    whatIfRemovedVi: "Nếu thiếu mục tiêu lá vàng ở Buồng B, ta không ghi nhận được các tia tán xạ góc rộng và phản xạ ngược > 90° — bằng chứng thực nghiệm quyết định khai sinh mô hình nguyên tử có hạt nhân.",
   },
   {
     id: "zns-twin-rings",
@@ -36,6 +61,14 @@ export const ATOMIC_MODELS_COMPONENTS: readonly ApparatusComponent[] = [
     nameEn: "Comparative ZnS Scintillation Rings",
     role: "Ghi nhận vị trí chạm của hạt α: Buồng A chỉ sáng tập trung ở đúng 0°, trong khi Buồng B xuất hiện thêm các đốm lóe ở góc lệch rộng và góc phản xạ ngược > 90°.",
     category: "detector",
+    pinCode: "ZnS",
+    pinLabel: "Vành màn ZnS & Thước độ",
+    pinAccent: "#4ade80",
+    anchor3D: [2.18, 1.28, 0],
+    explodedOffset: [0.95, 1.85, 0],
+    inspectCameraOffset: [1.85, 1.5, 2.8],
+    materialVi: "Vành kính phủ tinh thể kẽm sunfua pha bạc ZnS(Ag) ôm quanh 330° kết hợp thước đo độ đồng thau khắc vạch.",
+    whatIfRemovedVi: "Hạt α hoàn toàn vô hình với mắt người; thiếu vành màn ZnS sẽ không xuất hiện các đốm sáng nhấp nháy để đối chiếu phân bố góc lệch θ giữa hai buồng.",
   },
   {
     id: "quantum-cloud-chamber",
@@ -43,6 +76,14 @@ export const ATOMIC_MODELS_COMPONENTS: readonly ApparatusComponent[] = [
     nameEn: "3D Hydrogen 1s Quantum Probability Cloud Stage",
     role: "Biểu diễn hạt nhân +1e ở tâm và tập hợp các phép đo vị trí electron 3D theo mật độ xác suất |ψ₁ₛ(r)|² ∝ exp(−2r/a₀) (dày đặc trong vùng r ≤ 1 a₀, thưa dần khi ra xa).",
     category: "measurement",
+    pinCode: "1s",
+    pinLabel: "Buồng đám mây lượng tử 1s",
+    pinAccent: "#38bdf8",
+    anchor3D: [0, 1.65, 0],
+    explodedOffset: [0, 2.05, 0],
+    inspectCameraOffset: [2.1, 1.45, 2.6],
+    materialVi: "Buồng hiển thị thể tích 3D mật độ xác suất lượng tử |ψ₁ₛ(r)|² tích hợp cửa sổ quan sát thạch anh và vòng chuẩn bán kính Bohr 1a₀, 2a₀.",
+    whatIfRemovedVi: "Nếu chỉ dừng ở quỹ đạo hành tinh cổ điển mà không đối chiếu đám mây 1s, học sinh dễ ngộ nhận electron bay trên quỹ đạo tròn phẳng cố định mà không bức xạ năng lượng.",
   },
   {
     id: "readout-bench",
@@ -50,6 +91,14 @@ export const ATOMIC_MODELS_COMPONENTS: readonly ApparatusComponent[] = [
     nameEn: "Optical Breadboard & Dual Counter Unit",
     role: "Cố định hai buồng chân không song song và thu nhận tín hiệu đếm góc lệch qua cáp đồng trục BNC.",
     category: "structure",
+    pinCode: "NIM",
+    pinLabel: "Bàn quang học & Bộ đếm",
+    pinAccent: "#eab308",
+    anchor3D: [3.45, 0.95, 0],
+    explodedOffset: [1.15, -0.45, 0],
+    inspectCameraOffset: [1.9, 1.4, 2.55],
+    materialVi: "Bàn quang học hợp kim nhôm anod hóa chống rung rãnh M6 kèm máy đếm xung hai kênh chuẩn NIM và cáp đồng trục BNC.",
+    whatIfRemovedVi: "Nếu thiếu bàn quang học chuẩn trực và khối đếm xung kép, hai buồng thí nghiệm bị lệch trục cơ học và không thể định lượng tỉ lệ hạt đi thẳng so với hạt tán xạ ngược.",
   },
 ] as const;
 
@@ -65,6 +114,7 @@ export const ATOMIC_CAMERA_PRESETS: readonly ApparatusCameraSpec<AtomicCameraMod
     target: [0.2, 0.9, 0],
     fov: 42,
     autoCutaway: false,
+    autoExploded: false,
   },
   {
     mode: "thomson_focus",
@@ -74,6 +124,7 @@ export const ATOMIC_CAMERA_PRESETS: readonly ApparatusCameraSpec<AtomicCameraMod
     position: [-0.4, 3.3, 3.6],
     target: [0.2, 1.0, -1.65],
     fov: 38,
+    autoExploded: false,
   },
   {
     mode: "rutherford_focus",
@@ -83,6 +134,7 @@ export const ATOMIC_CAMERA_PRESETS: readonly ApparatusCameraSpec<AtomicCameraMod
     position: [-0.4, 3.3, 6.6],
     target: [0.2, 1.0, 1.65],
     fov: 38,
+    autoExploded: false,
   },
   {
     mode: "cloud_3d",
@@ -92,6 +144,7 @@ export const ATOMIC_CAMERA_PRESETS: readonly ApparatusCameraSpec<AtomicCameraMod
     position: [3.8, 3.1, 4.6],
     target: [0, 1.35, 0],
     fov: 40,
+    autoExploded: false,
   },
   {
     mode: "cutaway",
@@ -102,5 +155,17 @@ export const ATOMIC_CAMERA_PRESETS: readonly ApparatusCameraSpec<AtomicCameraMod
     target: [0.1, 0.9, 0],
     fov: 40,
     autoCutaway: true,
+    autoExploded: false,
+  },
+  {
+    mode: "exploded",
+    label: "Tách rời cụm buồng",
+    badge: "Exploded 3D",
+    description: "Nâng tách súng chuẩn trực kép, hai buồng chân không, vành màn ZnS và khối đếm xung theo đường gióng lắp ráp",
+    position: [-1.4, 7.2, 10.2],
+    target: [0.2, 1.4, 0],
+    fov: 42,
+    autoCutaway: true,
+    autoExploded: true,
   },
 ] as const;

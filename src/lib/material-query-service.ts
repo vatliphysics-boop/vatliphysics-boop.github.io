@@ -56,6 +56,7 @@ export interface MaterialQueryContext {
 
 export interface MaterialQueryFilters {
   materialType?: MaterialType | MaterialType[];
+  simulationModality?: "3d" | "2d" | "lesson3phase";
   lessonTag?: string | string[];
   searchQuery?: string;
   phase?: "before_class" | "in_class" | "after_class";
@@ -220,6 +221,21 @@ function matchesPostFilters(item: MaterialItem, filters?: MaterialQueryFilters):
   if (filters.ownedByMe) {
     // ownedByMe only means something for non-canonical rows.
     if (item.is_system) return false;
+  }
+
+  if (filters.simulationModality) {
+    if (filters.simulationModality === "3d" && item.metadata?.simulationModality !== "3d") {
+      return false;
+    }
+    if (filters.simulationModality === "2d" && item.metadata?.simulationModality !== "2d") {
+      return false;
+    }
+    if (
+      filters.simulationModality === "lesson3phase" &&
+      !["document", "lecture_video", "real_video", "colab", "assessment"].includes(item.material_type)
+    ) {
+      return false;
+    }
   }
 
   if (filters.materialType) {

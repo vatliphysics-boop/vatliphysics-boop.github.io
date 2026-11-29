@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import type { BlackettRunMode } from "../../physics/blackett-engine";
 import { computeBlackettAdiabaticStroke, getBlackettStageAtProgress } from "../../physics/blackett-engine";
+import { BlackettElevationPane } from "./BlackettElevationPane";
 import type { BlackettCameraMode, BlackettPartId } from "./parts";
 
 export interface BlackettFallbackDiagramProps {
@@ -14,6 +16,8 @@ export interface BlackettFallbackDiagramProps {
   readonly identitiesUnlocked: boolean;
 }
 
+type AngleFocusMode = "triangle" | "theta_p" | "theta_o";
+
 export function BlackettFallbackDiagram({
   cameraMode,
   cutaway = false,
@@ -23,437 +27,279 @@ export function BlackettFallbackDiagram({
   progress,
   identitiesUnlocked,
 }: BlackettFallbackDiagramProps) {
+  const [angleFocus, setAngleFocus] = useState<AngleFocusMode>("triangle");
+
   const stageInfo = getBlackettStageAtProgress(activeRun, progress);
   const stroke = computeBlackettAdiabaticStroke(progress);
   const clamped = Math.max(0, Math.min(1, progress));
 
-  // Progress fractions for Y-fork sequential segments (1) -> (2) -> (3) -> (4)
   const u1 = Math.max(0, Math.min(1, (clamped - 0.02) / 0.34));
   const showVertex = clamped >= 0.38;
   const u3 = Math.max(0, Math.min(1, (clamped - 0.48) / 0.28));
   const u4 = Math.max(0, Math.min(1, (clamped - 0.76) / 0.22));
   const uStraight = Math.max(0, Math.min(1, clamped / 0.92));
 
-  const strokeFor = (partId: BlackettPartId, normalColor: string) =>
-    selectedPartId === partId ? "#22d3ee" : normalColor;
+  const strokeFor = (partId: BlackettPartId, base: string) =>
+    selectedPartId === partId ? "#22d3ee" : base;
 
-  if (cameraMode === "window") {
-    // Top-down view looking directly through the circular glass observation window
-    const cx = 340;
-    const cy = 190;
-    const rChamber = 156;
-    const vx = 315;
-    const vy = 194;
-    const incX1 = 192;
-    const incX2 = incX1 + (vx - incX1) * u1;
-    const thinEndX = vx + (468 - vx) * u3;
-    const thinEndY = vy + (96 - vy) * u3;
-    const thickEndX = vx + (378 - vx) * u4;
-    const thickEndY = vy + (248 - vy) * u4;
+  const cx = 706;
+  const cy = 264;
+  const rChamber = 142;
+  const vx = 674;
+  const vy = 264;
+  const incStartX = 568;
+  const incEndX = incStartX + (vx - incStartX) * u1;
+  const thinEndX = vx + 146 * u3;
+  const thinEndY = vy - 89 * u3;
+  const thickEndX = vx + 34 * u4;
+  const thickEndY = vy + 71 * u4;
 
-    return (
-      <svg
-        viewBox="0 0 680 380"
-        role="img"
-        aria-label="Sơ đồ dự phòng góc nhìn qua cửa sổ quan sát buồng sương Blackett"
-        style={{ width: "100%", height: "auto", display: "block", background: "#060b16" }}
-      >
-        <defs>
-          <clipPath id="blackett-window-clip">
-            <circle cx={cx} cy={cy} r={rChamber - 6} />
-          </clipPath>
-        </defs>
-
-        {/* Chamber outer flange */}
-        <g
-          data-fallback-part="chamber-body"
-          onClick={() => onSelectPart("chamber-body")}
-          style={{ cursor: "pointer" }}
-        >
-          <circle
-            cx={cx}
-            cy={cy}
-            r={rChamber + 16}
-            fill="#1e293b"
-            stroke={strokeFor("chamber-body", "#475569")}
-            strokeWidth={selectedPartId === "chamber-body" ? 3.5 : 2}
-          />
-          <circle cx={cx} cy={cy} r={rChamber} fill="#050811" />
-        </g>
-
-        {/* Side lamp beam & active observation zone */}
-        <g
-          data-fallback-part="observation-zone"
-          onClick={() => onSelectPart("observation-zone")}
-          style={{ cursor: "pointer" }}
-        >
-          <rect
-            x={cx - 60}
-            y={10}
-            width={120}
-            height={16}
-            rx={4}
-            fill="#334155"
-            stroke={strokeFor("observation-zone", "#eab308")}
-            strokeWidth={1.6}
-          />
-          <circle
-            cx={cx}
-            cy={cy}
-            r={rChamber - 12}
-            fill="rgba(14, 165, 233, 0.05)"
-            stroke={strokeFor("observation-zone", "rgba(56, 189, 248, 0.35)")}
-            strokeDasharray="5 4"
-            strokeWidth={selectedPartId === "observation-zone" ? 3 : 1.5}
-          />
-        </g>
-
-        {/* Left alpha entry port */}
-        <g
-          data-fallback-part="alpha-entry-port"
-          onClick={() => onSelectPart("alpha-entry-port")}
-          style={{ cursor: "pointer" }}
-        >
-          <rect
-            x={106}
-            y={cy - 18}
-            width={76}
-            height={36}
-            rx={6}
-            fill="#b45309"
-            stroke={strokeFor("alpha-entry-port", "#f59e0b")}
-            strokeWidth={selectedPartId === "alpha-entry-port" ? 3 : 1.8}
-          />
-          <text x={144} y={cy + 4} textAnchor="middle" fill="#fffbeb" fontSize="10.5" fontWeight="700">
-            Nguồn α
-          </text>
-        </g>
-
-        {/* Vapor tracks inside clipped velvet chamber */}
-        <g
-          clipPath="url(#blackett-window-clip)"
-          data-fallback-part="vapor-tracks"
-          onClick={() => onSelectPart("vapor-tracks")}
-          style={{ cursor: "pointer" }}
-        >
-          {activeRun === "straight" ? (
-            <>
-              {[118, 152, 190, 228, 262].map((yLane, idx) => (
-                <line
-                  key={yLane}
-                  x1={192}
-                  y1={yLane}
-                  x2={192 + 296 * uStraight}
-                  y2={yLane}
-                  stroke={idx === 2 ? "#7dd3fc" : "#64748b"}
-                  strokeWidth={idx === 2 ? 4 : 2.2}
-                  strokeDasharray="2 3"
-                  strokeLinecap="round"
-                />
-              ))}
-            </>
-          ) : (
-            <>
-              {/* Background straight α tracks */}
-              {[108, 144, 244, 276].map((yLane) => (
-                <line
-                  key={yLane}
-                  x1={192}
-                  y1={yLane}
-                  x2={192 + 260 * Math.min(1, clamped / 0.35)}
-                  y2={yLane}
-                  stroke="#334155"
-                  strokeWidth={1.8}
-                />
-              ))}
-
-              {/* (1) Incident α track — strictly ends at vertex (vx, vy)! */}
-              {u1 > 0 && (
-                <line
-                  x1={incX1}
-                  y1={vy}
-                  x2={incX2}
-                  y2={vy}
-                  stroke="#38bdf8"
-                  strokeWidth={4.5}
-                  strokeLinecap="round"
-                />
-              )}
-
-              {/* (2) Vertex */}
-              {showVertex && (
-                <circle cx={vx} cy={vy} r={6.5} fill="#facc15" stroke="#fef9c3" strokeWidth={1.5} />
-              )}
-
-              {/* (3) Thin long branch */}
-              {u3 > 0 && (
-                <line
-                  x1={vx}
-                  y1={vy}
-                  x2={thinEndX}
-                  y2={thinEndY}
-                  stroke="#fde047"
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                />
-              )}
-
-              {/* (4) Thick short recoil branch */}
-              {u4 > 0 && (
-                <line
-                  x1={vx}
-                  y1={vy}
-                  x2={thickEndX}
-                  y2={thickEndY}
-                  stroke="#fb7185"
-                  strokeWidth={6.2}
-                  strokeLinecap="round"
-                />
-              )}
-            </>
-          )}
-        </g>
-
-        {/* Brass window bezel on top + clickable rim label pill */}
-        <circle
-          cx={cx}
-          cy={cy}
-          r={rChamber}
-          fill="none"
-          pointerEvents="stroke"
-          onClick={() => onSelectPart("observation-window")}
-          stroke={strokeFor("observation-window", "#f59e0b")}
-          strokeWidth={selectedPartId === "observation-window" ? 6 : 4.5}
-          style={{ cursor: "pointer" }}
-        />
-        <g
-          data-fallback-part="observation-window"
-          onClick={() => onSelectPart("observation-window")}
-          style={{ cursor: "pointer" }}
-        >
-          <rect
-            x={cx + rChamber - 42}
-            y={cy - 14}
-            width={116}
-            height={26}
-            rx={13}
-            fill="#0f172a"
-            stroke={strokeFor("observation-window", "#f59e0b")}
-            strokeWidth={1.8}
-          />
-          <text
-            x={cx + rChamber + 16}
-            y={cy + 3}
-            textAnchor="middle"
-            fill="#fcd34d"
-            fontSize="10.5"
-            fontWeight="700"
-          >
-            2 · Cửa sổ kính
-          </text>
-        </g>
-
-        {/* Sequential track labels in Y-fork mode */}
-        {activeRun === "y_fork" && stageInfo.visibleLabels.show1 && (
-          <text x={200} y={vy - 12} fill="#7dd3fc" fontSize="12" fontWeight="700">
-            (1) Vệt hạt α tới
-          </text>
-        )}
-        {activeRun === "y_fork" && stageInfo.visibleLabels.show2 && (
-          <text x={vx - 54} y={vy + 22} fill="#facc15" fontSize="11.5" fontWeight="700">
-            (2) Đỉnh va chạm
-          </text>
-        )}
-        {activeRun === "y_fork" && stageInfo.visibleLabels.show3 && (
-          <text x={368} y={88} fill="#fde047" fontSize="12" fontWeight="700">
-            {identitiesUnlocked ? "(3) Nhánh mảnh dài · Proton ¹₁H" : "(3) Nhánh mảnh, dài"}
-          </text>
-        )}
-        {activeRun === "y_fork" && stageInfo.visibleLabels.show4 && (
-          <text x={384} y={260} fill="#fda4af" fontSize="12" fontWeight="700">
-            {identitiesUnlocked ? "(4) Nhánh đậm ngắn · ¹⁷₈O" : "(4) Nhánh đậm, ngắn"}
-          </text>
-        )}
-
-        <text x={20} y={362} fill="#94a3b8" fontSize="11.5">
-          Góc nhìn thẳng qua cửa sổ kính phía trên xuống nền nhung đen (đối chiếu Hình 22.2 SGK tr. 96)
-        </text>
-      </svg>
-    );
-  }
-
-  // Overview / Port angled perspective SVG fallback
-  const vx = 318;
-  const vy = 198;
-  const incX1 = 195;
-  const incX2 = incX1 + (vx - incX1) * u1;
-  const thinEndX = vx + (472 - vx) * u3;
-  const thinEndY = vy + (142 - vy) * u3;
-  const thickEndX = vx + (382 - vx) * u4;
-  const thickEndY = vy + (234 - vy) * u4;
+  // Closed momentum vector triangle at vertex V(vx, vy): p_p + p_O = p_α
+  const pProtonTipX = vx + 75;
+  const pProtonTipY = vy - 46;
+  const pOxygenTipX = vx + 22;
+  const pOxygenTipY = vy + 46;
+  const pAlphaSumX = vx + 97;
+  const pAlphaSumY = vy;
 
   return (
     <svg
-      viewBox="0 0 680 360"
+      viewBox="0 0 980 540"
       role="img"
-      aria-label="Sơ đồ dự phòng toàn cảnh buồng sương Blackett 3D"
-      style={{ width: "100%", height: "auto", display: "block", background: "#060b16" }}
+      aria-label="Sơ đồ nguyên lí 2D Buồng sương Wilson–Blackett: mặt cắt đứng pít-tông và hình chiếu bằng bảo toàn động lượng"
+      style={{ width: "100%", height: "auto", display: "block", background: "#060b16", borderRadius: "8px" }}
     >
-      {/* Chamber cylinder body + velvet adiabatic piston floor */}
-      <g
-        data-fallback-part="chamber-body"
-        onClick={() => onSelectPart("chamber-body")}
-        style={{ cursor: "pointer" }}
-      >
-        <ellipse cx={350} cy={258} rx={206} ry={66} fill="#1e293b" stroke={strokeFor("chamber-body", "#475569")} strokeWidth={2} />
-        <rect
-          x={144}
-          y={142}
-          width={412}
-          height={116}
-          fill={cutaway ? "rgba(30, 41, 59, 0.35)" : "#1e293b"}
-          stroke={cutaway ? "#f59e0b" : "none"}
-          strokeDasharray={cutaway ? "6 4" : undefined}
-        />
-        {cutaway && (
-          <rect
-            x={338}
-            y={222 - stroke.pistonOffsetY * 90}
-            width={24}
-            height={52}
-            fill="#d97706"
-          />
-        )}
-        <ellipse
-          cx={350}
-          cy={222 - stroke.pistonOffsetY * 90}
-          rx={192}
-          ry={58}
-          fill="#050811"
-          stroke={cutaway ? "#f59e0b" : "#334155"}
-          strokeWidth={1.5}
-        />
-      </g>
+      <defs>
+        <clipPath id="blackett-plan-velvet-clip">
+          <circle cx={cx} cy={cy} r={rChamber - 4} />
+        </clipPath>
+        <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,1 L9,5 L0,9 Z" fill="#38bdf8" />
+        </marker>
+        <marker id="arrow-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,1 L9,5 L0,9 Z" fill="#fde047" />
+        </marker>
+        <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,1 L9,5 L0,9 Z" fill="#fb7185" />
+        </marker>
+      </defs>
 
-      {/* Side slit-lamp illumination & supersaturated alcohol-water mist zone */}
-      <g
-        data-fallback-part="observation-zone"
-        onClick={() => onSelectPart("observation-zone")}
-        style={{ cursor: "pointer" }}
-      >
-        <ellipse
-          cx={350}
-          cy={198}
-          rx={178}
-          ry={52}
-          fill={`rgba(125, 211, 252, ${(0.06 + stroke.mistOpacity * 0.65).toFixed(3)})`}
-          stroke={strokeFor("observation-zone", "rgba(56, 189, 248, 0.45)")}
-          strokeDasharray="5 4"
-          strokeWidth={selectedPartId === "observation-zone" ? 3 : 1.5}
-        />
-      </g>
+      <rect x={14} y={10} width={952} height={30} rx={6} fill="#0f172a" stroke="#1e293b" />
+      <text x={26} y={29} fill="#7dd3fc" fontSize="11.5" fontWeight="800">
+        BUỒNG SƯƠNG GIÃN NỞ WILSON – BLACKETT (1925) · ⁴₂He + ¹⁴₇N → ¹⁷₈O + ¹₁H
+      </text>
+      <text x={954} y={29} textAnchor="end" fill="#fde68a" fontSize="11" fontFamily="monospace" fontWeight="700">
+        V₂/V₁={stroke.expansionRatio.toFixed(2)} · T₂={stroke.gasTempK.toFixed(1)} K · S={stroke.supersaturation.toFixed(2)}
+      </text>
 
-      {/* Left alpha source & collimator port */}
-      <g
-        data-fallback-part="alpha-entry-port"
-        onClick={() => onSelectPart("alpha-entry-port")}
-        style={{ cursor: "pointer" }}
-      >
-        <rect
-          x={62}
-          y={180}
-          width={98}
-          height={34}
-          rx={6}
-          fill="#b45309"
-          stroke={strokeFor("alpha-entry-port", "#f59e0b")}
-          strokeWidth={selectedPartId === "alpha-entry-port" ? 3 : 1.8}
-        />
-        <text x={111} y={201} textAnchor="middle" fill="#fffbeb" fontSize="11" fontWeight="700">
-          Cổng hạt α tới
-        </text>
-      </g>
+      <BlackettElevationPane
+        cameraMode={cameraMode}
+        cutaway={cutaway}
+        selectedPartId={selectedPartId}
+        onSelectPart={onSelectPart}
+        activeRun={activeRun}
+        stroke={stroke}
+        u1={u1}
+        showVertex={showVertex}
+        u3={u3}
+        u4={u4}
+        uStraight={uStraight}
+      />
 
-      {/* Vapor tracks */}
-      <g
-        data-fallback-part="vapor-tracks"
-        onClick={() => onSelectPart("vapor-tracks")}
-        style={{ cursor: "pointer" }}
-      >
-        {activeRun === "straight" ? (
-          <>
-            {[172, 185, 198, 211, 224].map((yLane, idx) => (
-              <line
-                key={yLane}
-                x1={195}
-                y1={yLane}
-                x2={195 + 290 * uStraight}
-                y2={yLane}
-                stroke={idx === 2 ? "#7dd3fc" : "#64748b"}
-                strokeWidth={idx === 2 ? 3.8 : 2}
-                strokeDasharray="2 3"
-              />
-            ))}
-          </>
-        ) : (
-          <>
-            {u1 > 0 && (
-              <line x1={incX1} y1={vy} x2={incX2} y2={vy} stroke="#38bdf8" strokeWidth={4.2} strokeLinecap="round" />
-            )}
-            {showVertex && <circle cx={vx} cy={vy} r={6} fill="#facc15" />}
-            {u3 > 0 && (
-              <line x1={vx} y1={vy} x2={thinEndX} y2={thinEndY} stroke="#fde047" strokeWidth={2.2} strokeLinecap="round" />
-            )}
-            {u4 > 0 && (
-              <line x1={vx} y1={vy} x2={thickEndX} y2={thickEndY} stroke="#fb7185" strokeWidth={5.8} strokeLinecap="round" />
-            )}
-          </>
-        )}
-      </g>
+      {/* RIGHT PANEL (b): PLAN VIEW + PROTRACTOR + MOMENTUM VECTOR TRIANGLE */}
+      <rect
+        x={484}
+        y={48}
+        width={482}
+        height={452}
+        rx={10}
+        fill="#091120"
+        stroke={cameraMode === "window" ? "#38bdf8" : "#1e293b"}
+        strokeWidth={1.5}
+      />
+      <text x={725} y={68} textAnchor="middle" fill="#93c5fd" fontSize="12" fontWeight="800">
+        (b) Chiếu bằng đỉnh buồng: Thước đo góc &amp; Bảo toàn động lượng
+      </text>
 
-      {/* Top circular glass observation window */}
-      <g
-        data-fallback-part="observation-window"
+      {[
+        { id: "triangle" as const, x: 498, w: 146, label: "Tam giác p⃗_α = p⃗_O + p⃗_p" },
+        { id: "theta_p" as const, x: 652, w: 146, label: "Đo góc θ_p = 31,3°" },
+        { id: "theta_o" as const, x: 806, w: 146, label: "Đo góc θ_O = 64,4°" },
+      ].map((pill) => {
+        const active = angleFocus === pill.id;
+        return (
+          <g
+            key={pill.id}
+            data-testid={`blackett-2d-mode-${pill.id}`}
+            onClick={() => setAngleFocus(pill.id)}
+            style={{ cursor: "pointer" }}
+          >
+            <rect
+              x={pill.x}
+              y={78}
+              width={pill.w}
+              height={24}
+              rx={12}
+              fill={active ? "#0284c7" : "#1e293b"}
+              stroke={active ? "#38bdf8" : "#334155"}
+              strokeWidth={1.4}
+            />
+            <text x={pill.x + pill.w / 2} y={94} textAnchor="middle" fill="#f8fafc" fontSize="10" fontWeight="700">
+              {pill.label}
+            </text>
+          </g>
+        );
+      })}
+
+      <circle
+        cx={cx}
+        cy={cy}
+        r={rChamber + 8}
+        fill="#1e293b"
+        stroke={strokeFor("observation-window", "#d97706")}
+        strokeWidth={3}
         onClick={() => onSelectPart("observation-window")}
         style={{ cursor: "pointer" }}
-      >
-        <ellipse
-          cx={350}
-          cy={142}
-          rx={204}
-          ry={62}
-          fill="rgba(186, 230, 253, 0.11)"
-          stroke={strokeFor("observation-window", "#f59e0b")}
-          strokeWidth={selectedPartId === "observation-window" ? 5 : 3.5}
-        />
-        <text x={350} y={70} textAnchor="middle" fill="#fcd34d" fontSize="12" fontWeight="700">
-          Cửa sổ kính quan sát phía trên (bấm để chọn bộ phận)
+      />
+      <circle cx={cx} cy={cy} r={rChamber} fill="#03060d" />
+
+      <g onClick={() => onSelectPart("alpha-entry-port")} style={{ cursor: "pointer" }}>
+        <rect x={500} y={cy - 14} width={56} height={28} rx={4} fill="#9a3412" stroke="#fb7185" strokeWidth={1.5} />
+        <text x={528} y={cy + 4} textAnchor="middle" fill="#fffbeb" fontSize="9.5" fontWeight="700">
+          α tới
         </text>
       </g>
 
-      {activeRun === "y_fork" && stageInfo.visibleLabels.show1 && (
-        <text x={200} y={190} fill="#7dd3fc" fontSize="11.5" fontWeight="700">
-          (1) Vệt α tới
-        </text>
-      )}
-      {activeRun === "y_fork" && stageInfo.visibleLabels.show2 && (
-        <text x={vx - 30} y={vy + 20} fill="#facc15" fontSize="11.5" fontWeight="700">
-          (2) Đỉnh
-        </text>
-      )}
-      {activeRun === "y_fork" && stageInfo.visibleLabels.show3 && (
-        <text x={410} y={136} fill="#fde047" fontSize="11.5" fontWeight="700">
-          {identitiesUnlocked ? "(3) Proton ¹₁H" : "(3) Nhánh mảnh dài"}
-        </text>
-      )}
-      {activeRun === "y_fork" && stageInfo.visibleLabels.show4 && (
-        <text x={390} y={242} fill="#fda4af" fontSize="11.5" fontWeight="700">
-          {identitiesUnlocked ? "(4) Hạt nhân ¹⁷₈O" : "(4) Nhánh đậm ngắn"}
-        </text>
+      <g clipPath="url(#blackett-plan-velvet-clip)">
+        {activeRun === "straight" ? (
+          [202, 232, 264, 296, 326].map((yLane, idx) => (
+            <line
+              key={yLane}
+              x1={568}
+              y1={yLane}
+              x2={568 + 266 * uStraight}
+              y2={yLane}
+              stroke={idx === 2 ? "#e0f2fe" : "#475569"}
+              strokeWidth={idx === 2 ? 3.8 : 2}
+              strokeDasharray="2 3"
+              strokeLinecap="round"
+            />
+          ))
+        ) : (
+          <>
+            {[156, 372].map((yLane) => (
+              <line
+                key={yLane}
+                x1={568}
+                y1={yLane}
+                x2={568 + 250 * Math.min(1, clamped / 0.35)}
+                y2={yLane}
+                stroke="#1e293b"
+                strokeWidth={1.5}
+              />
+            ))}
+
+            {showVertex && (
+              <g opacity={0.88}>
+                <circle cx={vx} cy={vy} r={58} fill="none" stroke="rgba(148, 163, 184, 0.28)" strokeDasharray="3 3" />
+                <line x1={vx} y1={vy} x2={vx + 164} y2={vy} stroke="rgba(148, 163, 184, 0.48)" strokeWidth={1.2} strokeDasharray="4 4" />
+                {[-75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75].map((deg) => {
+                  const rad = (deg * Math.PI) / 180;
+                  return (
+                    <line
+                      key={deg}
+                      x1={vx + Math.cos(rad) * 54}
+                      y1={vy + Math.sin(rad) * 54}
+                      x2={vx + Math.cos(rad) * 61}
+                      y2={vy + Math.sin(rad) * 61}
+                      stroke="#64748b"
+                      strokeWidth={1.2}
+                    />
+                  );
+                })}
+
+                {u3 > 0.5 && (
+                  <path
+                    d={`M ${vx + 46} ${vy} A 46 46 0 0 0 ${(vx + 46 * Math.cos(0.547)).toFixed(1)} ${(vy - 46 * Math.sin(0.547)).toFixed(1)}`}
+                    fill={angleFocus === "theta_p" ? "rgba(253, 224, 71, 0.18)" : "none"}
+                    stroke="#fde047"
+                    strokeWidth={angleFocus === "theta_p" ? 2.8 : 1.8}
+                  />
+                )}
+                {u4 > 0.5 && (
+                  <path
+                    d={`M ${vx + 36} ${vy} A 36 36 0 0 1 ${(vx + 36 * Math.cos(1.124)).toFixed(1)} ${(vy + 36 * Math.sin(1.124)).toFixed(1)}`}
+                    fill={angleFocus === "theta_o" ? "rgba(251, 113, 133, 0.22)" : "none"}
+                    stroke="#fb7185"
+                    strokeWidth={angleFocus === "theta_o" ? 2.8 : 1.8}
+                  />
+                )}
+              </g>
+            )}
+
+            {u1 > 0 && <line x1={incStartX} y1={vy} x2={incEndX} y2={vy} stroke="#38bdf8" strokeWidth={4.4} strokeLinecap="round" />}
+            {u3 > 0 && <line x1={vx} y1={vy} x2={thinEndX} y2={thinEndY} stroke="#fde047" strokeWidth={2.2} strokeLinecap="round" />}
+            {u4 > 0 && <line x1={vx} y1={vy} x2={thickEndX} y2={thickEndY} stroke="#fb7185" strokeWidth={6.2} strokeLinecap="round" />}
+
+            {u4 >= 0.85 && (
+              <g opacity={angleFocus === "triangle" ? 1 : 0.72}>
+                <line x1={pProtonTipX} y1={pProtonTipY} x2={pAlphaSumX} y2={pAlphaSumY} stroke="#fb7185" strokeWidth={1.8} strokeDasharray="4 3" markerEnd="url(#arrow-rose)" />
+                <line x1={pOxygenTipX} y1={pOxygenTipY} x2={pAlphaSumX} y2={pAlphaSumY} stroke="#fde047" strokeWidth={1.4} strokeDasharray="3 3" />
+                <line x1={vx} y1={vy} x2={pProtonTipX} y2={pProtonTipY} stroke="#fde047" strokeWidth={2.6} markerEnd="url(#arrow-gold)" />
+                <line x1={vx} y1={vy} x2={pOxygenTipX} y2={pOxygenTipY} stroke="#fb7185" strokeWidth={2.6} markerEnd="url(#arrow-rose)" />
+                <line x1={vx} y1={vy} x2={pAlphaSumX} y2={pAlphaSumY} stroke="#38bdf8" strokeWidth={2.8} markerEnd="url(#arrow-cyan)" />
+              </g>
+            )}
+
+            {showVertex && <circle cx={vx} cy={vy} r={5.5} fill="#facc15" stroke="#ffffff" strokeWidth={1.4} />}
+          </>
+        )}
+      </g>
+
+      {activeRun === "y_fork" && (
+        <>
+          {stageInfo.visibleLabels.show1 && (
+            <text x={614} y={250} textAnchor="middle" fill="#7dd3fc" fontSize="10.5" fontWeight="700">(1) Vệt α</text>
+          )}
+          {stageInfo.visibleLabels.show2 && (
+            <text x={658} y={285} textAnchor="end" fill="#facc15" fontSize="10.5" fontWeight="700">(2) Đỉnh</text>
+          )}
+          {stageInfo.visibleLabels.show3 && (
+            <>
+              <text x={788} y={160} textAnchor="middle" fill="#fde047" fontSize="10.5" fontWeight="700">
+                {identitiesUnlocked ? "(3) Proton ¹₁H" : "(3) Nhánh mảnh dài"}
+              </text>
+              <text x={718} y={214} textAnchor="end" fill="#fef08a" fontSize="10.5" fontWeight="800">p⃗_p</text>
+              <text x={734} y={240} fill="#fde047" fontSize="10" fontWeight="700">θ_p = 31,3°</text>
+            </>
+          )}
+          {stageInfo.visibleLabels.show4 && (
+            <>
+              <text x={778} y={268} fill="#38bdf8" fontSize="10.5" fontWeight="800">p⃗_α = p⃗_O + p⃗_p</text>
+              <text x={720} y={298} fill="#fda4af" fontSize="10" fontWeight="700">θ_O = 64,4°</text>
+              <text x={682} y={316} textAnchor="end" fill="#fb7185" fontSize="10.5" fontWeight="800">p⃗_O</text>
+              <text x={716} y={356} fill="#fda4af" fontSize="10.5" fontWeight="700">
+                {identitiesUnlocked ? "(4) Hạt nhân ¹⁷₈O" : "(4) Nhánh đậm ngắn"}
+              </text>
+            </>
+          )}
+        </>
       )}
 
-      <text x={20} y={342} fill="#94a3b8" fontSize="11.5">
-        Chế độ sơ đồ dự phòng đồng bộ 100% lượt chạy và bộ phận với buồng sương Blackett 3D
+      <rect x={498} y={422} width={454} height={66} rx={7} fill="#0f172a" stroke="#1e293b" />
+      <text x={512} y={444} fill="#67e8f9" fontSize="10.5" fontWeight="700">
+        {angleFocus === "theta_p"
+          ? "Thước đo góc nhánh (3): θ_p = 31,3° · Hạt nhẹ (A=1) phóng xa, lệch góc nhọn so với tia α tới."
+          : angleFocus === "theta_o"
+            ? "Thước đo góc nhánh (4): θ_O = 64,4° · Hạt nhân nặng (A=17) giật lùi góc lớn, ion hóa dày đặc."
+            : "Tam giác vectơ động lượng tại đỉnh (2): p⃗_α = p⃗_O + p⃗_p (3 vệt đồng phẳng, không có hạt thứ ba)."}
+      </text>
+      <text x={512} y={466} fill="#cbd5e1" fontSize="10" fontFamily="monospace">
+        Chiếu vuông góc: p_p·sin(31,3°) = p_O·sin(64,4°) | Dọc tia tới: p_p·cos θ_p + p_O·cos θ_O = p_α
+      </text>
+
+      <text x={490} y={524} textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="600">
+        {stageInfo.stepBadge} · Đồng bộ trực tiếp giữa Mô hình 3D và Sơ đồ Nguyên lí 2D
       </text>
     </svg>
   );

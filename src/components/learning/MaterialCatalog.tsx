@@ -23,8 +23,19 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { MaterialItem, MaterialType } from "@/lib/material-bank";
+import {
+  CANONICAL_SYSTEM_MATERIALS,
+  type MaterialItem,
+  type MaterialType,
+} from "@/lib/material-bank";
 import { LearningResourcePreview } from "./LearningResourcePreview";
+
+export type CatalogTypeFilter =
+  | MaterialType
+  | "all"
+  | "sim3d"
+  | "sim2d"
+  | "lesson3phase";
 
 export const TYPE_LABELS: Record<MaterialType, string> = {
   simulation: "Mô phỏng 3D",
@@ -61,6 +72,18 @@ const LESSON_OPTIONS = [
 
 const SAVED_KEY = "physics-saved-materials-v1";
 const EMPTY_SNAPSHOT = () => "";
+
+function matchesTypeOrModality(m: MaterialItem, filter: CatalogTypeFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "sim3d") return m.metadata?.simulationModality === "3d";
+  if (filter === "sim2d") return m.metadata?.simulationModality === "2d";
+  if (filter === "lesson3phase") {
+    return ["document", "lecture_video", "real_video", "colab", "assessment"].includes(
+      m.material_type,
+    );
+  }
+  return m.material_type === filter;
+}
 
 export type MaterialCatalogProps = {
   materials: MaterialItem[];
@@ -100,8 +123,8 @@ export function MaterialCatalog({
   initialSearch = "",
   showLessonCards = true,
 }: MaterialCatalogProps) {
-  const [type, setType] = useState<MaterialType | "all">(
-    (initialType as MaterialType | "all") ?? "all"
+  const [type, setType] = useState<CatalogTypeFilter>(
+    (initialType as CatalogTypeFilter) ?? "all"
   );
   const [lesson, setLesson] = useState(initialLesson);
   const [search, setSearch] = useState(initialSearch);
@@ -156,14 +179,6 @@ export function MaterialCatalog({
     }
   }
 
-  // ---------------------------------------------------------------------
-  // Search and filters run on the SERVER, over the whole catalogue.
-  //
-  // Filtering only the loaded page hides results on other pages: typing
-  // "phóng xạ" would show 0 rows even though the catalogue holds 10, because
-  // those rows live on page 2+. Instead every change is pushed into the URL,
-  // which re-runs the server query and returns a correctly filtered page.
-  // ---------------------------------------------------------------------
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -175,7 +190,6 @@ export function MaterialCatalog({
         if (value && value !== "all" && value !== "") params.set(key, value);
         else if (value === "all") params.delete(key);
         else if (value !== undefined) params.delete(key);
-        // undefined = leave unchanged
         void unset;
       };
 
@@ -183,7 +197,6 @@ export function MaterialCatalog({
       if (next.lesson !== undefined) setOrDelete("bai", next.lesson, "all");
       if (next.search !== undefined) setOrDelete("q", next.search, "");
 
-      // Any filter change resets to page 1; page changes keep the filters.
       if (next.page !== undefined) {
         if (next.page > 1) params.set("page", String(next.page));
         else params.delete("page");
@@ -199,14 +212,8 @@ export function MaterialCatalog({
     [baseQuery, basePath, router]
   );
 
-  // Reset local state when the server hands us a different page.
-  // A `key` remount on the parent is not available here, so derive the
-  // initial values at mount and let `syncKey` drive a remount instead of a
-  // setState-in-effect (which triggers cascading renders and is flagged by
-  // the eslint react-hooks rule). The parent passes a stable syncKey.
-
   const onSearchChange = (value: string) => {
-    setSearch(value); // instant local feedback
+    setSearch(value);
     setOpen(null);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => navigate({ search: value }), 280);
@@ -218,9 +225,38 @@ export function MaterialCatalog({
     };
   }, []);
 
-  // With server-side filtering the page is already the result set. Keep only
-  // the search term highlighted-preview behaviour: show everything returned.
-  const visible = materials;
+  const isStaticFullList = !hasMore && page === 1 && (total === undefined || total === materials.length);
+  const visible = useMemo(() => {
+    if (!isStaticFullList) return materials;
+    const q = search.trim().toLocaleLowerCase("vi");
+    return materials.filter((m) => {
+      if (!matchesTypeOrModality(m, type)) return false;
+      if (lesson !== "all" && m.lesson_tag !== lesson && !(lesson !== "general" && m.lesson_tag === "general")) {
+        return false;
+      }
+      if (q && !`${m.title} ${m.description} ${m.lesson_tag ?? ""}`.toLocaleLowerCase("vi").includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [isStaticFullList, lesson, materials, search, type]);
+
+  const canonicalPublished = useMemo(
+    () => CANONICAL_SYSTEM_MATERIALS.filter((m) => m.is_published),
+    [],
+  );
+  const count3d = useMemo(
+    () => canonicalPublished.filter((m) => m.metadata?.simulationModality === "3d").length,
+    [canonicalPublished],
+  );
+  const count2d = useMemo(
+    () => canonicalPublished.filter((m) => m.metadata?.simulationModality === "2d").length,
+    [canonicalPublished],
+  );
+  const count3Phase = useMemo(
+    () => canonicalPublished.filter((m) => matchesTypeOrModality(m, "lesson3phase")).length,
+    [canonicalPublished],
+  );
 
   const typeCounts = useMemo(() => {
     const counts: Record<string, number> = { all: materials.length };
@@ -229,7 +265,13 @@ export function MaterialCatalog({
   }, [materials]);
 
   const refined = Boolean(search.trim()) || type !== "all" || lesson !== "all";
-  const shownTotal = total ?? materials.length;
+  const shownTotal = isStaticFullList ? visible.length : (total ?? materials.length);
+
+  const selectModalityTab = (nextType: CatalogTypeFilter) => {
+    setType(nextType);
+    setOpen(null);
+    navigate({ type: nextType });
+  };
 
   const resetFilters = () => {
     setType("all");
@@ -251,6 +293,61 @@ export function MaterialCatalog({
       <h2 id="material-catalog-heading" className="sr-only">
         Kho học liệu
       </h2>
+
+      {/* Thanh phân luồng Học liệu Kép nổi bật: 18 Thiết bị 3D + 18 Sơ đồ Nguyên lí 2D */}
+      <div
+        data-testid="catalog-dual-modality-filters"
+        role="group"
+        aria-label="Phân loại nhanh Học liệu Kép 3D và 2D"
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "8px",
+          padding: "12px 14px",
+          marginBottom: "12px",
+          background: "#f4f8ff",
+          border: "1px solid #d0e2ff",
+          borderRadius: "6px",
+          alignItems: "center",
+        }}
+      >
+        <button
+          type="button"
+          data-testid="filter-modality-all"
+          className={`btn small ${type === "all" ? "primary" : ""}`}
+          aria-pressed={type === "all"}
+          onClick={() => selectModalityTab("all")}
+        >
+          Tất cả học liệu ({canonicalPublished.length})
+        </button>
+        <button
+          type="button"
+          data-testid="filter-modality-3d"
+          className={`btn small ${type === "sim3d" ? "primary" : ""}`}
+          aria-pressed={type === "sim3d"}
+          onClick={() => selectModalityTab("sim3d")}
+        >
+          Thiết bị 3D thực tế ({count3d})
+        </button>
+        <button
+          type="button"
+          data-testid="filter-modality-2d"
+          className={`btn small ${type === "sim2d" ? "primary" : ""}`}
+          aria-pressed={type === "sim2d"}
+          onClick={() => selectModalityTab("sim2d")}
+        >
+          Sơ đồ nguyên lí 2D ({count2d})
+        </button>
+        <button
+          type="button"
+          data-testid="filter-modality-3phase"
+          className={`btn small ${type === "lesson3phase" ? "primary" : ""}`}
+          aria-pressed={type === "lesson3phase"}
+          onClick={() => selectModalityTab("lesson3phase")}
+        >
+          Phiếu &amp; Bài giảng 3 pha ({count3Phase})
+        </button>
+      </div>
 
       {/* Search bar — dominant entry point */}
       <div className="material-catalog-search">
@@ -345,7 +442,7 @@ export function MaterialCatalog({
       )}
 
       {/* Status line */}
-      <p role="status" className="material-catalog-status">
+      <p role="status" className="material-catalog-status" data-testid="catalog-visible-count">
         {isPending ? (
           "Đang tải học liệu…"
         ) : isLoading ? (
@@ -391,8 +488,13 @@ export function MaterialCatalog({
       <div className="material-catalog-items">
         {visible.map((m) => {
           const expanded = open === m.id;
+          const simMod = m.metadata?.simulationModality;
           return (
-            <article className={`material-row ${expanded ? "is-open" : ""}`} key={m.id}>
+            <article
+              className={`material-row ${expanded ? "is-open" : ""}`}
+              key={m.id}
+              data-modality-item={simMod ?? m.material_type}
+            >
               <button
                 type="button"
                 className="material-row-main"
@@ -402,7 +504,11 @@ export function MaterialCatalog({
               >
                 <span className="material-row-meta">
                   <span className={`material-row-type is-${m.material_type}`}>
-                    {TYPE_LABELS[m.material_type] ?? m.material_type}
+                    {simMod === "3d"
+                      ? "Thiết bị 3D"
+                      : simMod === "2d"
+                        ? "Sơ đồ 2D"
+                        : (TYPE_LABELS[m.material_type] ?? m.material_type)}
                   </span>
                   {m.lesson_tag && (
                     <span className="material-row-lesson">
@@ -417,6 +523,11 @@ export function MaterialCatalog({
               </button>
 
               <div className="material-row-actions">
+                {simMod && (
+                  <Link href={m.content_url} className="btn small">
+                    {simMod === "3d" ? "Mở 3D ↗" : "Mở 2D ↗"}
+                  </Link>
+                )}
                 {role !== "public" && (
                   <button
                     type="button"

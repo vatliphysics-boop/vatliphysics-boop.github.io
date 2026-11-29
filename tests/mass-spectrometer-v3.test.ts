@@ -17,6 +17,7 @@ import {
 import {
   MASS_SPEC_CAMERA_PRESETS,
   MASS_SPEC_COMPONENTS,
+  MASS_SPECTROMETER_COMPONENTS,
   getMassSpecComponent,
   massSpecRegistry,
 } from "../src/simulations-v3/apparatus/mass-spectrometer/parts";
@@ -24,6 +25,12 @@ import {
   buildMassSpectrometerScene,
   radiusMetersToWorldUnits,
 } from "../src/simulations-v3/apparatus/mass-spectrometer/geometry";
+import {
+  ATOMIC_CAMERA_PRESETS,
+  ATOMIC_MODELS_COMPONENTS,
+  atomicModelsRegistry,
+} from "../src/simulations-v3/apparatus/atomic-models/parts";
+import { buildAtomicModelsScene } from "../src/simulations-v3/apparatus/atomic-models/geometry";
 import {
   computePhosphorDecay,
   sampleExperimentalBeamRay,
@@ -285,5 +292,195 @@ test("Upgraded B21 V3 Continuous Beams & Twin Chamber Physics", async (t) => {
     }
     const cloud3d = buildHydrogen1s3DCloud(120, 20260421);
     assert.strictEqual(cloud3d.length, 120);
+  });
+});
+
+test("Rutherford-V3 Dual-Modality Standard: anchor3D, explodedOffset & setExploded(1) on B21 Stations", async (t) => {
+  await t.test("Mass Spectrometer parts define complete Rutherford-V3 metadata and exploded preset", () => {
+    assert.strictEqual(MASS_SPECTROMETER_COMPONENTS, MASS_SPEC_COMPONENTS);
+    assert.deepStrictEqual(
+      MASS_SPECTROMETER_COMPONENTS.map((c) => c.pinCode),
+      ["S₁", "W", "S₂", "B", "F", "MCA"],
+    );
+
+    for (const comp of MASS_SPECTROMETER_COMPONENTS) {
+      assert.ok(comp.pinLabel && comp.pinLabel.length > 0, `Missing pinLabel on ${comp.id}`);
+      assert.ok(comp.pinAccent && comp.pinAccent.startsWith("#"), `Missing pinAccent on ${comp.id}`);
+      assert.ok(Array.isArray(comp.anchor3D) && comp.anchor3D.length === 3, `Invalid anchor3D on ${comp.id}`);
+      assert.ok(comp.anchor3D.every((v) => Number.isFinite(v)), `Non-finite anchor3D on ${comp.id}`);
+      assert.ok(
+        Array.isArray(comp.explodedOffset) && comp.explodedOffset.length === 3,
+        `Invalid explodedOffset on ${comp.id}`,
+      );
+      assert.ok(
+        comp.explodedOffset.every((v) => Number.isFinite(v)),
+        `Non-finite explodedOffset on ${comp.id}`,
+      );
+      assert.ok(
+        Array.isArray(comp.inspectCameraOffset) && comp.inspectCameraOffset.length === 3,
+        `Invalid inspectCameraOffset on ${comp.id}`,
+      );
+      assert.ok(comp.materialVi && comp.materialVi.length >= 15, `Missing materialVi on ${comp.id}`);
+      assert.ok(
+        comp.whatIfRemovedVi && comp.whatIfRemovedVi.length >= 15,
+        `Missing whatIfRemovedVi on ${comp.id}`,
+      );
+    }
+
+    const explodedPreset = MASS_SPEC_CAMERA_PRESETS.find((p) => p.mode === "exploded");
+    assert.ok(explodedPreset, "Expected exploded camera preset in MASS_SPEC_CAMERA_PRESETS");
+    assert.strictEqual(explodedPreset.autoExploded, true);
+  });
+
+  await t.test("Mass Spectrometer setExploded(1) translates stages by explodedOffset and toggles 3D guide lines", () => {
+    const simResult = simulateMassSpectrometer({
+      symbol: "Ne",
+      acceleratingVoltageKV: 2.5,
+      electricFieldKVPerM: 46,
+      wienMagneticT: 0.3,
+      analyzingMagneticT: 0.22,
+      seed: 2026,
+    });
+    const built = buildMassSpectrometerScene({
+      current: { simResult, beamRunning: true, highlightedA: 20 },
+    });
+    assert.strictEqual(typeof built.setExploded, "function");
+
+    const topGroups = new Map<string, { x: number; y: number; z: number; obj: { position: { x: number; y: number; z: number } } }>();
+    for (const child of built.root.children) {
+      const pid = child.userData?.partId as string | undefined;
+      if (pid && !topGroups.has(pid)) {
+        topGroups.set(pid, {
+          x: child.position.x,
+          y: child.position.y,
+          z: child.position.z,
+          obj: child,
+        });
+      }
+    }
+
+    built.setExploded?.(1);
+
+    let movedCount = 0;
+    for (const comp of MASS_SPECTROMETER_COMPONENTS) {
+      const entry = topGroups.get(comp.id);
+      assert.ok(entry, `Expected tagged 3D group for ${comp.id}`);
+      const [dx, dy, dz] = comp.explodedOffset ?? [0, 0, 0];
+      assert.ok(Math.abs(entry.obj.position.x - (entry.x + dx)) < 1e-6);
+      assert.ok(Math.abs(entry.obj.position.y - (entry.y + dy)) < 1e-6);
+      assert.ok(Math.abs(entry.obj.position.z - (entry.z + dz)) < 1e-6);
+      if (Math.hypot(dx, dy, dz) > 0) movedCount += 1;
+    }
+    assert.ok(movedCount >= 5, "Expected at least 5 mass-spectrometer stages to separate on setExploded(1)");
+
+    built.setExploded?.(0);
+    for (const comp of MASS_SPECTROMETER_COMPONENTS) {
+      const entry = topGroups.get(comp.id)!;
+      assert.ok(Math.abs(entry.obj.position.x - entry.x) < 1e-6);
+      assert.ok(Math.abs(entry.obj.position.y - entry.y) < 1e-6);
+      assert.ok(Math.abs(entry.obj.position.z - entry.z) < 1e-6);
+    }
+
+    built.disposeExtra?.();
+  });
+
+  await t.test("Atomic Models parts define complete Rutherford-V3 metadata and exploded preset", () => {
+    assert.strictEqual(ATOMIC_MODELS_COMPONENTS.length, 6);
+    assert.ok(atomicModelsRegistry.getById("chamber-thomson"));
+    assert.ok(atomicModelsRegistry.getById("chamber-rutherford"));
+
+    for (const comp of ATOMIC_MODELS_COMPONENTS) {
+      assert.ok(comp.pinCode && comp.pinCode.length > 0, `Missing pinCode on ${comp.id}`);
+      assert.ok(comp.pinLabel && comp.pinLabel.length > 0, `Missing pinLabel on ${comp.id}`);
+      assert.ok(comp.pinAccent && comp.pinAccent.startsWith("#"), `Missing pinAccent on ${comp.id}`);
+      assert.ok(Array.isArray(comp.anchor3D) && comp.anchor3D.length === 3, `Invalid anchor3D on ${comp.id}`);
+      assert.ok(comp.anchor3D.every((v) => Number.isFinite(v)), `Non-finite anchor3D on ${comp.id}`);
+      assert.ok(
+        Array.isArray(comp.explodedOffset) && comp.explodedOffset.length === 3,
+        `Invalid explodedOffset on ${comp.id}`,
+      );
+      assert.ok(
+        comp.explodedOffset.every((v) => Number.isFinite(v)),
+        `Non-finite explodedOffset on ${comp.id}`,
+      );
+      assert.ok(
+        Array.isArray(comp.inspectCameraOffset) && comp.inspectCameraOffset.length === 3,
+        `Invalid inspectCameraOffset on ${comp.id}`,
+      );
+      assert.ok(comp.materialVi && comp.materialVi.length >= 15, `Missing materialVi on ${comp.id}`);
+      assert.ok(
+        comp.whatIfRemovedVi && comp.whatIfRemovedVi.length >= 15,
+        `Missing whatIfRemovedVi on ${comp.id}`,
+      );
+    }
+
+    const explodedPreset = ATOMIC_CAMERA_PRESETS.find((p) => p.mode === "exploded");
+    assert.ok(explodedPreset, "Expected exploded camera preset in ATOMIC_CAMERA_PRESETS");
+    assert.strictEqual(explodedPreset.autoExploded, true);
+  });
+
+  await t.test("Atomic Models setExploded(1) lifts chambers/rings by explodedOffset and steps cleanly", () => {
+    const cloud3DPoints = buildHydrogen1s3DCloud(40, 20260421);
+    const built = buildAtomicModelsScene({
+      current: {
+        activeModel: "rutherford",
+        compareSideBySide: true,
+        showPositiveCharge: true,
+        beamRunning: true,
+        highlightLatest: true,
+        cloud3DPoints,
+      },
+    });
+    assert.strictEqual(typeof built.setExploded, "function");
+
+    // Collect tagged root/stage groups (direct children of root or twinStageGroup)
+    const partNodes = new Map<string, { x: number; y: number; z: number; obj: { position: { x: number; y: number; z: number } } }>();
+    for (const child of built.root.children) {
+      const pid = child.userData?.partId as string | undefined;
+      if (pid && !partNodes.has(pid)) {
+        partNodes.set(pid, {
+          x: child.position.x,
+          y: child.position.y,
+          z: child.position.z,
+          obj: child,
+        });
+      } else if (!pid) {
+        for (const sub of child.children) {
+          const subPid = sub.userData?.partId as string | undefined;
+          if (subPid && !partNodes.has(subPid)) {
+            partNodes.set(subPid, {
+              x: sub.position.x,
+              y: sub.position.y,
+              z: sub.position.z,
+              obj: sub,
+            });
+          }
+        }
+      }
+    }
+
+    built.setExploded?.(1);
+
+    let movedCount = 0;
+    for (const comp of ATOMIC_MODELS_COMPONENTS) {
+      const entry = partNodes.get(comp.id);
+      assert.ok(entry, `Expected tagged 3D group for ${comp.id}`);
+      const [dx, dy, dz] = comp.explodedOffset ?? [0, 0, 0];
+      assert.ok(Math.abs(entry.obj.position.x - (entry.x + dx)) < 1e-6);
+      assert.ok(Math.abs(entry.obj.position.y - (entry.y + dy)) < 1e-6);
+      assert.ok(Math.abs(entry.obj.position.z - (entry.z + dz)) < 1e-6);
+      if (Math.hypot(dx, dy, dz) > 0) movedCount += 1;
+    }
+    assert.strictEqual(movedCount, 6);
+
+    built.setCutaway?.(true);
+    built.onFrame?.(0.016, 0.4);
+    built.setExploded?.(0);
+    for (const comp of ATOMIC_MODELS_COMPONENTS) {
+      const entry = partNodes.get(comp.id)!;
+      assert.ok(Math.abs(entry.obj.position.x - entry.x) < 1e-6);
+      assert.ok(Math.abs(entry.obj.position.y - entry.y) < 1e-6);
+      assert.ok(Math.abs(entry.obj.position.z - entry.z) < 1e-6);
+    }
   });
 });

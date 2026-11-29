@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { disposeObject3DDeep } from "../../core/hardware-primitives";
+import { Schematic2DPaneWrapper } from "../../core/png-export";
+import { DualModalityModeBar, useSharedViewModality } from "../../core/view-mode-context";
 import { detectWebGLSupportV3 } from "../../core/webgl-stage";
 import {
   buildBlackettTrackDataset,
@@ -11,7 +14,11 @@ import {
   type BlackettStageInfo,
 } from "../../physics/blackett-engine";
 import { BlackettFallbackDiagram } from "./BlackettFallbackDiagram";
-import { BlackettProjectedLabels, BlackettStageToolbar } from "./BlackettStageOverlays";
+import {
+  BlackettProjectedLabels,
+  BlackettStageToolbar,
+  BlackettStereoPovOverlay,
+} from "./BlackettStageOverlays";
 import { buildBlackettApparatus, type BlackettSceneHandles } from "./geometry";
 import {
   BLACKETT_CAMERA_TARGETS,
@@ -26,6 +33,7 @@ import {
 
 const NOOP_SUB = () => () => {};
 const SERVER_SNAP = () => false;
+const STAGE_TITLE = "Buồng sương giãn nở Wilson–Blackett 1925 (⁴₂He + ¹⁴₇N → ¹⁷₈O + ¹₁H)";
 
 export interface BlackettStageViewportProps {
   readonly cameraMode: BlackettCameraMode;
@@ -62,12 +70,21 @@ export function BlackettStageViewport({
   const activeRunRef = useRef(activeRun);
   const showPartPinsRef = useRef(showPartPins);
   const stageInfoRef = useRef(stageInfo);
+  const selectedPartRef = useRef(selectedPartId);
+
+  const [viewMode, setViewMode] = useSharedViewModality("3d");
+  const [exploded, setExploded] = useState(false);
+  const [showPov, setShowPov] = useState(true);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const targetExplodedRef = useRef(0);
 
   useEffect(() => {
     onSelectPartRef.current = onSelectPart;
     showPartPinsRef.current = showPartPins;
     stageInfoRef.current = stageInfo;
-  }, [onSelectPart, showPartPins, stageInfo]);
+    selectedPartRef.current = selectedPartId;
+    targetExplodedRef.current = exploded ? 1 : 0;
+  }, [onSelectPart, showPartPins, stageInfo, selectedPartId, exploded]);
 
   const sceneRef = useRef<{
     renderer: THREE.WebGLRenderer;
@@ -79,14 +96,16 @@ export function BlackettStageViewport({
     desiredTarget: THREE.Vector3;
     desiredFov: number;
     transitioning: boolean;
+    currentExploded: number;
   } | null>(null);
 
   const [resolvedPins, setResolvedPins] = useState<readonly ProjectedPin[]>([]);
-  const probedWebGL = useSyncExternalStore(NOOP_SUB, detectWebGLSupportV3, SERVER_SNAP);
+  const probedWebGL = useSyncExternalStore(NOOP_SUB, () => detectWebGLSupportV3(), SERVER_SNAP);
   const [webglError, setWebglError] = useState(false);
 
   const canUseWebGL = probedWebGL && !webglError;
-  const shouldMountWebGL = canUseWebGL && !isHiddenAncestor;
+  const wants3DPane = viewMode === "3d" || viewMode === "split";
+  const shouldMountWebGL = canUseWebGL && wants3DPane && !isHiddenAncestor;
 
   useEffect(() => {
     progressRef.current = progress;
@@ -116,6 +135,12 @@ export function BlackettStageViewport({
     triggerSmoothCameraGlide(cameraMode);
   }, [cameraMode, triggerSmoothCameraGlide]);
 
+  const handleRetryWebGL = useCallback(() => {
+    detectWebGLSupportV3(true);
+    setWebglError(false);
+    setRetryNonce((n) => n + 1);
+  }, []);
+
   useEffect(() => {
     if (!shouldMountWebGL || !detectWebGLSupportV3()) return;
     const host = canvasHostRef.current;
@@ -133,15 +158,30 @@ export function BlackettStageViewport({
     }
 
     const width = Math.max(300, host.clientWidth || 720);
-    const height = Math.max(320, host.clientHeight || 420);
+    const height = Math.max(320, host.clientHeight || 425);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
     host.innerHTML = "";
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x060b16);
+
+    let envRT: THREE.WebGLRenderTarget | null = null;
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new RoomEnvironment();
+      envRT = pmrem.fromScene(roomEnv, 0.04);
+      scene.environment = envRT.texture;
+      scene.environmentIntensity = 0.85;
+      roomEnv.dispose();
+      pmrem.dispose();
+    } catch {
+      // Fallback cleanly if PMREM unavailable
+    }
 
     const initCam = BLACKETT_CAMERA_TARGETS[cameraMode];
     const camera = new THREE.PerspectiveCamera(initCam.fov, width / height, 0.1, 80);
@@ -150,25 +190,38 @@ export function BlackettStageViewport({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 2.2;
-    controls.maxDistance = 12.5;
+    controls.minDistance = 2.0;
+    controls.maxDistance = 15.0;
     controls.maxPolarAngle = Math.PI * 0.495;
     controls.target.set(...initCam.target);
     controls.update();
 
-    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.95));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
-    keyLight.position.set(4.5, 7.5, 5.5);
+    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.88));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.38);
+    keyLight.position.set(4.5, 7.8, 5.5);
     scene.add(keyLight);
-    const slitLampPoint = new THREE.PointLight(0x7dd3fc, 1.25, 9.5);
+    const slitLampPoint = new THREE.PointLight(0x7dd3fc, 1.22, 9.5);
     slitLampPoint.position.set(0, 0.62, -2.05);
     scene.add(slitLampPoint);
 
     const handles = buildBlackettApparatus(BLACKETT_COMPONENTS);
+    const initExp = targetExplodedRef.current;
+    handles.setExploded(initExp);
     handles.updateTracks(activeRunRef.current, progressRef.current);
-    handles.setHighlightPart(selectedPartId);
+    handles.setHighlightPart(selectedPartRef.current);
     handles.setCutaway(cutaway);
     scene.add(handles.root);
+
+    if (typeof window !== "undefined") {
+      const prev = window.__V3_GPU_MEMORY__ ?? {
+        activeContexts: 0,
+        lastDisposedGeometries: 0,
+        lastDisposedTextures: 0,
+        liveGeometries: 0,
+        liveTextures: 0,
+      };
+      window.__V3_GPU_MEMORY__ = { ...prev, activeContexts: prev.activeContexts + 1 };
+    }
 
     const desiredPos = new THREE.Vector3(...initCam.pos);
     const desiredTarget = new THREE.Vector3(...initCam.target);
@@ -182,6 +235,7 @@ export function BlackettStageViewport({
       desiredTarget,
       desiredFov: initCam.fov,
       transitioning: false,
+      currentExploded: initExp,
     };
     sceneRef.current = instObj;
 
@@ -282,26 +336,53 @@ export function BlackettStageViewport({
         }
       }
 
+      const targetExp = targetExplodedRef.current;
+      if (Math.abs(targetExp - instObj.currentExploded) > 0.002) {
+        instObj.currentExploded +=
+          (targetExp - instObj.currentExploded) * Math.min(1, Math.max(dt, 0.012) * 7.5);
+        if (Math.abs(targetExp - instObj.currentExploded) <= 0.003) {
+          instObj.currentExploded = targetExp;
+        }
+        handles.setExploded(instObj.currentExploded);
+        handles.setHighlightPart(selectedPartRef.current);
+      }
+
       controls.update();
       renderer.render(scene, camera);
 
+      if (typeof window !== "undefined" && window.__V3_GPU_MEMORY__) {
+        window.__V3_GPU_MEMORY__.liveGeometries = renderer.info.memory.geometries;
+        window.__V3_GPU_MEMORY__.liveTextures = renderer.info.memory.textures;
+      }
+
       if (nowMs - lastPinSync > 85) {
         lastPinSync = nowMs;
+        const expAmt = instObj.currentExploded;
         const combined: ProjectedPin[] = [];
         for (const guide of BLACKETT_PART_GUIDES) {
           const built = handles.components.get(guide.partId);
           if (!built) continue;
           const a = built.labelAnchorLocal;
-          combined.push(projectWorld(a.x, a.y, a.z, `part:${guide.partId}`, showPartPinsRef.current));
+          const off = built.component.explodedOffset ?? [0, 0, 0];
+          combined.push(
+            projectWorld(
+              a.x + off[0] * expAmt,
+              a.y + off[1] * expAmt,
+              a.z + off[2] * expAmt,
+              `part:${guide.partId}`,
+              showPartPinsRef.current,
+            ),
+          );
         }
 
+        const trackOffY = 0.36 * expAmt;
         const anc = yDataset.anchors;
         const vis = stageInfoRef.current.visibleLabels;
         const isYFork = activeRunRef.current === "y_fork";
-        combined.push(projectWorld(anc.incidentMid.x, anc.incidentMid.y, anc.incidentMid.z, "seg:1", isYFork && vis.show1));
-        combined.push(projectWorld(anc.vertex.x, anc.vertex.y, anc.vertex.z, "seg:2", isYFork && vis.show2));
-        combined.push(projectWorld(anc.thinBranchTip.x, anc.thinBranchTip.y, anc.thinBranchTip.z, "seg:3", isYFork && vis.show3));
-        combined.push(projectWorld(anc.thickBranchTip.x, anc.thickBranchTip.y, anc.thickBranchTip.z, "seg:4", isYFork && vis.show4));
+        combined.push(projectWorld(anc.incidentMid.x, anc.incidentMid.y + trackOffY, anc.incidentMid.z, "seg:1", isYFork && vis.show1));
+        combined.push(projectWorld(anc.vertex.x, anc.vertex.y + trackOffY, anc.vertex.z, "seg:2", isYFork && vis.show2));
+        combined.push(projectWorld(anc.thinBranchTip.x, anc.thinBranchTip.y + trackOffY, anc.thinBranchTip.z, "seg:3", isYFork && vis.show3));
+        combined.push(projectWorld(anc.thickBranchTip.x, anc.thickBranchTip.y + trackOffY, anc.thickBranchTip.z, "seg:4", isYFork && vis.show4));
 
         setResolvedPins(decollideProjectedPins(combined));
       }
@@ -317,105 +398,127 @@ export function BlackettStageViewport({
       renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
       controls.dispose();
       handles.disposeExtra();
+      scene.environment = null;
+      envRT?.dispose();
       disposeObject3DDeep(scene);
+      const afterGeos = renderer.info.memory.geometries;
+      const afterTex = renderer.info.memory.textures;
       renderer.dispose();
       renderer.forceContextLoss();
       if (renderer.domElement.parentNode === host) {
         host.removeChild(renderer.domElement);
       }
       sceneRef.current = null;
+
+      if (typeof window !== "undefined" && window.__V3_GPU_MEMORY__) {
+        window.__V3_GPU_MEMORY__ = {
+          activeContexts: Math.max(0, window.__V3_GPU_MEMORY__.activeContexts - 1),
+          lastDisposedGeometries: afterGeos,
+          lastDisposedTextures: afterTex,
+          liveGeometries: afterGeos,
+          liveTextures: afterTex,
+        };
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shouldMountWebGL]);
+  }, [shouldMountWebGL, viewMode, retryNonce]);
+
+  const diagramElement = (
+    <BlackettFallbackDiagram
+      cameraMode={cameraMode}
+      cutaway={cutaway}
+      selectedPartId={selectedPartId}
+      onSelectPart={onSelectPart}
+      activeRun={activeRun}
+      progress={progress}
+      identitiesUnlocked={identitiesUnlocked}
+    />
+  );
 
   return (
-    <div
-      data-blackett-stage
-      data-blackett-render-mode={
-        !canUseWebGL ? "fallback" : isHiddenAncestor ? "webgl-released" : "webgl-active"
-      }
-      style={{
-        position: "relative",
-        background: "#060b16",
-        minHeight: "395px",
-      }}
-    >
-      <BlackettStageToolbar
-        cameraMode={cameraMode}
-        onCameraModeChange={onCameraModeChange}
-        cutaway={cutaway}
-        onCutawayChange={onCutawayChange}
-        canUseWebGL={canUseWebGL}
-        onResetCamera={() => triggerSmoothCameraGlide(cameraMode)}
+    <div style={{ display: "grid", gap: "8px", padding: "10px 12px 0", background: "#060b16" }}>
+      <DualModalityModeBar
+        apparatusId="blackett"
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        webglAvailable={canUseWebGL}
+        onRetryWebGL={handleRetryWebGL}
       />
 
-      {!canUseWebGL ? (
-        <div data-testid="blackett-webgl-fallback" style={{ paddingTop: "52px" }}>
+      <div
+        data-blackett-stage
+        data-apparatus-v3="blackett"
+        data-view-modality={viewMode}
+        data-blackett-render-mode={!canUseWebGL ? "fallback" : isHiddenAncestor ? "webgl-released" : "webgl-active"}
+        style={{ position: "relative", background: "#060b16", border: "1px solid #1e293b", borderRadius: "10px", overflow: "hidden" }}
+      >
+        <BlackettStageToolbar
+          cameraMode={cameraMode}
+          onCameraModeChange={onCameraModeChange}
+          cutaway={cutaway}
+          onCutawayChange={onCutawayChange}
+          exploded={exploded}
+          onExplodedChange={setExploded}
+          showPov={showPov}
+          onTogglePov={() => setShowPov((v) => !v)}
+          canUseWebGL={canUseWebGL && wants3DPane}
+          onResetCamera={() => triggerSmoothCameraGlide(cameraMode)}
+        />
+
+        {viewMode === "2d" || !canUseWebGL ? (
+          <div data-testid={!canUseWebGL ? "blackett-webgl-fallback" : undefined}>
+            <Schematic2DPaneWrapper apparatusId="blackett" title={STAGE_TITLE}>
+              {diagramElement}
+            </Schematic2DPaneWrapper>
+          </div>
+        ) : viewMode === "split" ? (
           <div
-            role="status"
+            data-testid="v3-split-grid-blackett"
             style={{
-              margin: "0 12px 8px",
-              padding: "8px 12px",
-              borderRadius: "7px",
-              background: "rgba(30, 41, 59, 0.95)",
-              border: "1px solid #38bdf8",
-              color: "#e0f2fe",
-              fontSize: "12.5px",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 460px), 1fr))",
+              gap: "10px",
+              padding: "10px",
+              background: "#060c18",
+              alignItems: "stretch",
             }}
           >
-            Trình duyệt hiện tại chưa bật WebGL 3D — đang hiển thị <strong>Sơ đồ quan sát dự phòng</strong> dùng chung 100% trạng thái góc nhìn, mặt cắt pít-tông, bộ phận và hai lượt chạy.
+            <div style={{ position: "relative", minHeight: "425px", background: "#060b16", border: "1px solid #1e293b", borderRadius: "10px", overflow: "hidden" }}>
+              <div ref={canvasHostRef} data-blackett-canvas data-testid="v3-webgl-canvas-blackett" style={{ width: "100%", height: "425px", touchAction: "pan-y", cursor: "grab" }} />
+              <BlackettProjectedLabels resolvedPins={resolvedPins} selectedPartId={selectedPartId} onSelectPart={onSelectPart} identitiesUnlocked={identitiesUnlocked} />
+            </div>
+
+            <Schematic2DPaneWrapper apparatusId="blackett" title={STAGE_TITLE} compact>
+              {diagramElement}
+            </Schematic2DPaneWrapper>
           </div>
-          <BlackettFallbackDiagram
-            cameraMode={cameraMode}
-            cutaway={cutaway}
-            selectedPartId={selectedPartId}
-            onSelectPart={onSelectPart}
-            activeRun={activeRun}
-            progress={progress}
-            identitiesUnlocked={identitiesUnlocked}
-          />
+        ) : (
+          <div style={{ position: "relative", minHeight: "425px" }}>
+            <div ref={canvasHostRef} data-blackett-canvas data-testid="v3-webgl-canvas-blackett" style={{ width: "100%", height: "425px", touchAction: "pan-y", cursor: "grab" }} />
+            <BlackettProjectedLabels resolvedPins={resolvedPins} selectedPartId={selectedPartId} onSelectPart={onSelectPart} identitiesUnlocked={identitiesUnlocked} />
+            {showPov && <BlackettStereoPovOverlay activeRun={activeRun} progress={progress} identitiesUnlocked={identitiesUnlocked} />}
+          </div>
+        )}
+
+        <div
+          style={{
+            padding: "7px 12px",
+            background: "rgba(2, 6, 23, 0.92)",
+            borderTop: "1px solid #1e293b",
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "8px",
+            fontSize: "12px",
+            color: "#cbd5e1",
+          }}
+        >
+          <span data-testid="blackett-stage-badge" style={{ color: "#7dd3fc", fontWeight: 700 }}>
+            {stageInfo.stepBadge}
+          </span>
+          <span>Kéo để xoay 360° · Cuộn để thu phóng · Chạm linh kiện để xem vật liệu &amp; chức năng</span>
         </div>
-      ) : (
-        <>
-          <div
-            ref={canvasHostRef}
-            data-blackett-canvas
-            style={{
-              width: "100%",
-              height: "415px",
-              touchAction: "pan-y",
-              cursor: "grab",
-            }}
-          />
-
-          <BlackettProjectedLabels
-            resolvedPins={resolvedPins}
-            selectedPartId={selectedPartId}
-            onSelectPart={onSelectPart}
-            identitiesUnlocked={identitiesUnlocked}
-          />
-        </>
-      )}
-
-      {/* Bottom HUD */}
-      <div
-        style={{
-          padding: "7px 12px",
-          background: "rgba(2, 6, 23, 0.92)",
-          borderTop: "1px solid #1e293b",
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "8px",
-          fontSize: "12px",
-          color: "#cbd5e1",
-        }}
-      >
-        <span data-testid="blackett-stage-badge" style={{ color: "#7dd3fc", fontWeight: 700 }}>
-          {stageInfo.stepBadge}
-        </span>
-        <span>Kéo để xoay 360° · Cuộn/chụm 2 ngón để thu phóng · Chạm bộ phận để xem chức năng</span>
       </div>
     </div>
   );

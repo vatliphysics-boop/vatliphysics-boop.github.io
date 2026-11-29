@@ -26,7 +26,10 @@ import {
   RADIATION_FIELD_QUIZ_OPTIONS,
 } from "./parts";
 import { createRadiationFieldSceneRig, type RadiationFieldSceneRig } from "./geometry";
-import { RadiationFieldFallbackDiagram } from "./RadiationFieldFallbackDiagram";
+import {
+  RadiationFieldFallbackDiagram,
+  RadiationFieldZnSPovOverlay,
+} from "./RadiationFieldFallbackDiagram";
 
 export { B23_RADIATION_FIELD_STORAGE_KEY, type BeamSelectionMode } from "./parts";
 
@@ -223,6 +226,15 @@ export function RadiationFieldApparatusV3({ onProgress }: RadiationFieldApparatu
           onSelectPart={(id) => setState((prev) => ({ ...prev, selectedPartId: id }))}
           buildScene={buildScene}
           minHeightPx={420}
+          povTitle="Màn huỳnh quang ZnS khắc vạch mm"
+          renderPovOverlay={() => (
+            <RadiationFieldZnSPovOverlay
+              beamSelection={beamSelection}
+              fieldMode={fieldMode}
+              polarity={polarity}
+              absorber={absorber}
+            />
+          )}
           statusBadges={
             <>
               <span style={{ padding: "4px 10px", borderRadius: "6px", background: "rgba(15, 23, 42, 0.88)", border: "1px solid #38bdf8", color: "#e0f2fe", fontSize: "12px", fontWeight: 700 }}>

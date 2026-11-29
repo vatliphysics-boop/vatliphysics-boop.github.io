@@ -3,6 +3,9 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { CameraMode } from "../../core/CameraPresets";
+import { Schematic2DPaneWrapper } from "../../core/png-export";
+import type { HistogramBin } from "../../core/types";
+import { DualModalityModeBar, useSharedViewModality } from "../../core/view-mode-context";
 import type { RutherfordRun, RutherfordSample } from "../../physics/rutherford-engine";
 import {
   DETECTOR_RADIUS_UNITS,
@@ -36,6 +39,7 @@ export interface RutherfordSceneStageProps {
   readonly resetBeamSignal: number;
   readonly energyMeV: number;
   readonly impactFm: number;
+  readonly histogram: readonly HistogramBin[];
   readonly selectedPartId: string | null;
   readonly activeCorePartId: string | null;
   readonly observerAngleDeg: number;
@@ -71,6 +75,7 @@ export function RutherfordSceneStage({
   resetBeamSignal,
   energyMeV,
   impactFm,
+  histogram,
   selectedPartId,
   activeCorePartId,
   observerAngleDeg,
@@ -93,8 +98,12 @@ export function RutherfordSceneStage({
   onWebglRuntimeError,
   onRetryWebGL,
 }: RutherfordSceneStageProps) {
+  const [viewMode, setViewMode] = useSharedViewModality("3d");
   const containerRef = useRef<HTMLDivElement>(null);
   const labelElsRef = useRef<Record<string, HTMLDivElement | HTMLButtonElement | null>>({});
+
+  const wants3DPane = (viewMode === "3d" || viewMode === "split") && !isFallbackActive;
+  const isSplitMode = viewMode === "split" && !isFallbackActive;
 
   const liveRefs = useRef({
     beamMode,
@@ -193,7 +202,7 @@ export function RutherfordSceneStage({
   ]);
 
   useEffect(() => {
-    if (!isWebGLActive || !isHostVisible) return;
+    if (!isWebGLActive || !isHostVisible || !wants3DPane) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -215,93 +224,153 @@ export function RutherfordSceneStage({
       mounted.cleanup();
       sceneRef.current = null;
     };
-  }, [isWebGLActive, isHostVisible, retryNonce, onWebglRuntimeError]);
+  }, [isWebGLActive, isHostVisible, wants3DPane, isSplitMode, retryNonce, onWebglRuntimeError]);
 
-  return (
+  const schematicNode = (
+    <RutherfordFallbackDiagram
+      cameraMode={cameraMode}
+      cutawayShell={effectiveCutaway}
+      beamMode={beamMode}
+      activeCorePartId={activeCorePartId}
+      observerAngleDeg={observerAngleDeg}
+      observerSummary={observerSummary}
+      show3DPins={show3DPins}
+      showScintillation={showScintillation}
+      showBeam={showBeam}
+      hasReachedScreen={hasReachedScreen}
+      isHitInsideMicroscopeWindow={isHitInsideMicroscopeWindow}
+      scatteringAngleDeg={run ? run.scatteringAngleDeg : null}
+      detectorAngleDeg={run ? run.detectorAngleDeg : null}
+      impactFm={impactFm}
+      energyMeV={energyMeV}
+      closestApproachFm={run ? run.closestApproachFm : null}
+      histogram={histogram}
+      visibleTrailSamples={visibleTrailSamples}
+      eyepieceFlashSpots={eyepieceFlashSpots}
+      flashBeat={flashBeat}
+      showFallbackNotice={isFallbackActive}
+      onSelectPart={(id) => onSelectPart(selectedPartId === id ? null : id)}
+      onRetryWebGL={onRetryWebGL}
+    />
+  );
+
+  const webglPaneNode = (
     <div
-      data-testid="rutherford-simulation-frame"
       style={{
         position: "relative",
-        borderRadius: "12px",
-        overflow: "hidden",
-        border: "1px solid #334155",
+        minHeight: "490px",
         background: "#080f1e",
+        borderRadius: isSplitMode ? "10px" : "0",
+        border: isSplitMode ? "1px solid #1e293b" : "none",
+        overflow: "hidden",
       }}
     >
-      {isFallbackActive ? (
-        <RutherfordFallbackDiagram
-          cameraMode={cameraMode}
-          cutawayShell={effectiveCutaway}
-          beamMode={beamMode}
-          activeCorePartId={activeCorePartId}
+      <div
+        ref={containerRef}
+        data-testid="v3-webgl-canvas-rutherford"
+        style={{ width: "100%", height: "490px", display: "block", touchAction: "none" }}
+        data-rutherford-canvas
+      />
+
+      {cameraMode === "instrument" && (
+        <RutherfordEyepieceOverlay
           observerAngleDeg={observerAngleDeg}
           observerSummary={observerSummary}
-          show3DPins={show3DPins}
           showScintillation={showScintillation}
           showBeam={showBeam}
+          beamMode={beamMode}
+          continuousRunning={continuousRunning}
           hasReachedScreen={hasReachedScreen}
           isHitInsideMicroscopeWindow={isHitInsideMicroscopeWindow}
+          impactFm={impactFm}
           scatteringAngleDeg={run ? run.scatteringAngleDeg : null}
           detectorAngleDeg={run ? run.detectorAngleDeg : null}
-          impactFm={impactFm}
-          visibleTrailSamples={visibleTrailSamples}
-          eyepieceFlashSpots={eyepieceFlashSpots}
-          flashBeat={flashBeat}
-          onSelectPart={(id) => onSelectPart(selectedPartId === id ? null : id)}
-          onRetryWebGL={onRetryWebGL}
+          eyepiecePaused={eyepiecePaused}
+          onSelectAngle={onObserverAngleChange}
         />
-      ) : (
-        <>
-          <div
-            ref={containerRef}
-            style={{ width: "100%", height: "490px", display: "block", touchAction: "none" }}
-            data-rutherford-canvas
-          />
-
-          {cameraMode === "instrument" && (
-            <RutherfordEyepieceOverlay
-              observerAngleDeg={observerAngleDeg}
-              observerSummary={observerSummary}
-              showScintillation={showScintillation}
-              showBeam={showBeam}
-              beamMode={beamMode}
-              continuousRunning={continuousRunning}
-              hasReachedScreen={hasReachedScreen}
-              isHitInsideMicroscopeWindow={isHitInsideMicroscopeWindow}
-              impactFm={impactFm}
-              scatteringAngleDeg={run ? run.scatteringAngleDeg : null}
-              detectorAngleDeg={run ? run.detectorAngleDeg : null}
-              eyepiecePaused={eyepiecePaused}
-              onSelectAngle={onObserverAngleChange}
-            />
-          )}
-
-          <RutherfordProjectedPins
-            labelElsRef={labelElsRef}
-            show3DPins={show3DPins}
-            showBeam={showBeam}
-            showScintillation={showScintillation}
-            beamMode={beamMode}
-            cameraMode={cameraMode}
-            activeCorePartId={activeCorePartId}
-            selectedPartId={selectedPartId}
-            observerAngleDeg={observerAngleDeg}
-            hasReachedScreen={hasReachedScreen}
-            scatteringAngleDeg={run ? run.scatteringAngleDeg : null}
-            onSelectPart={onSelectPart}
-          />
-        </>
       )}
+
+      <RutherfordProjectedPins
+        labelElsRef={labelElsRef}
+        show3DPins={show3DPins}
+        showBeam={showBeam}
+        showScintillation={showScintillation}
+        beamMode={beamMode}
+        cameraMode={cameraMode}
+        activeCorePartId={activeCorePartId}
+        selectedPartId={selectedPartId}
+        observerAngleDeg={observerAngleDeg}
+        hasReachedScreen={hasReachedScreen}
+        scatteringAngleDeg={run ? run.scatteringAngleDeg : null}
+        onSelectPart={onSelectPart}
+      />
 
       <RutherfordStageToolbarAndFooter
         cameraMode={cameraMode}
         cutawayShell={cutawayShell}
         effectiveCutaway={effectiveCutaway}
-        isFallbackActive={isFallbackActive}
+        isFallbackActive={false}
         observerSummary={observerSummary}
         onCameraModeChange={onCameraModeChange}
         onCutawayShellChange={onCutawayShellChange}
       />
+    </div>
+  );
+
+  return (
+    <div style={{ display: "grid", gap: "10px", minWidth: 0 }}>
+      <DualModalityModeBar
+        apparatusId="rutherford"
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        webglAvailable={isWebGLActive}
+        onRetryWebGL={onRetryWebGL}
+      />
+
+      <div
+        data-testid="rutherford-simulation-frame"
+        data-apparatus-v3="rutherford"
+        data-view-modality={viewMode}
+        style={{
+          position: "relative",
+          borderRadius: "12px",
+          overflow: "hidden",
+          border: "1px solid #334155",
+          background: "#080f1e",
+        }}
+      >
+        {viewMode === "2d" || isFallbackActive ? (
+          <Schematic2DPaneWrapper
+            apparatusId="rutherford"
+            title="Thí nghiệm tán xạ hạt α Rutherford (Hình 21.2 SGK & Quỹ đạo Coulomb)"
+          >
+            {schematicNode}
+          </Schematic2DPaneWrapper>
+        ) : isSplitMode ? (
+          <div
+            data-testid="v3-split-grid-rutherford"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 470px), 1fr))",
+              gap: "10px",
+              padding: "10px",
+              background: "#060c18",
+              alignItems: "stretch",
+            }}
+          >
+            {webglPaneNode}
+            <Schematic2DPaneWrapper
+              apparatusId="rutherford"
+              title="Sơ đồ Nguyên lí 2D & Phân bố góc N(θ)"
+              compact
+            >
+              {schematicNode}
+            </Schematic2DPaneWrapper>
+          </div>
+        ) : (
+          webglPaneNode
+        )}
+      </div>
     </div>
   );
 }

@@ -20,6 +20,7 @@ import {
   type PwrCameraMode,
 } from "./parts";
 import { PwrPlantFallbackDiagram } from "./PwrPlantFallbackDiagram";
+import { PwrScadaPovOverlay } from "./PwrScadaPovOverlay";
 
 export interface PwrPlantApparatusV3Props {
   readonly initialFocus?: PwrFocusMode;
@@ -29,6 +30,7 @@ export interface PwrPlantApparatusV3Props {
 interface PersistedPwrUiState {
   readonly activeCamera: PwrCameraMode;
   readonly cutaway: boolean;
+  readonly exploded: boolean;
   readonly rodMoved: boolean;
   readonly scramTested: boolean;
   readonly loadTested: boolean;
@@ -38,12 +40,16 @@ function parsePersistedPwrUi(raw: unknown, fallback: PersistedPwrUiState): Persi
   if (!raw || typeof raw !== "object") return fallback;
   const r = raw as Record<string, unknown>;
   const cam =
-    r.activeCamera === "overview" || r.activeCamera === "cutaway" || r.activeCamera === "instrument"
+    r.activeCamera === "overview" ||
+    r.activeCamera === "cutaway" ||
+    r.activeCamera === "exploded" ||
+    r.activeCamera === "instrument"
       ? r.activeCamera
       : fallback.activeCamera;
   return {
     activeCamera: cam,
     cutaway: typeof r.cutaway === "boolean" ? r.cutaway : fallback.cutaway,
+    exploded: typeof r.exploded === "boolean" ? r.exploded : fallback.exploded,
     rodMoved: Boolean(r.rodMoved),
     scramTested: Boolean(r.scramTested),
     loadTested: Boolean(r.loadTested),
@@ -60,6 +66,7 @@ export function PwrPlantApparatusV3({
     {
       activeCamera: defaultCamera,
       cutaway: true,
+      exploded: false,
       rodMoved: false,
       scramTested: false,
       loadTested: false,
@@ -84,7 +91,6 @@ export function PwrPlantApparatusV3({
     setData(next);
   }, []);
 
-  // Continuous real-time simulation loop (clamped dt <= 0.033s)
   useEffect(() => {
     if (!running) return;
     let lastMs = performance.now();
@@ -92,7 +98,6 @@ export function PwrPlantApparatusV3({
       const now = performance.now();
       const elapsed = (now - lastMs) / 1000;
       lastMs = now;
-      // Sub-step in <= 33 ms increments for unconditional stability
       let cur = liveDataRef.current;
       let rem = Math.min(elapsed, 0.12);
       while (rem > 0.001) {
@@ -164,26 +169,33 @@ export function PwrPlantApparatusV3({
 
   const netEfficiencyPct =
     data.nuclearPowerMw > 10 ? ((data.electricalOutputMw / data.nuclearPowerMw) * 100).toFixed(1) : "0.0";
+  const pressBar = (data.pressurizerMpa * 10).toFixed(0);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
       <ApparatusViewportV3
         apparatusId="b24-pwr-plant"
-        title="Tổ Hợp Nhà Máy Điện Hạt Nhân Lò Nước Áp Lực PWR 3D & Bảng SCADA"
+        title="Tổ Hợp Nhà Máy Điện Hạt Nhân Lò Nước Áp Lực PWR 3D & Phòng Điều Khiển SCADA"
         subtitle={
           initialFocus === "reactor_control"
             ? "Trọng tâm: Điều khiển hệ số nhân k_eff bằng thanh B₄C/Cd, phản hồi nhiệt âm & dừng lò khẩn cấp SCRAM"
-            : "Trọng tâm: Chuỗi biến đổi năng lượng hạt nhân → nhiệt → cơ → điện qua 3 vòng tuần hoàn cách ly"
+            : "Trọng tâm: Chuỗi biến đổi năng lượng Hạt nhân → Nhiệt năng → Cơ năng → Điện năng qua 3 vòng tuần hoàn cách ly"
         }
         cameraPresets={PWR_CAMERA_PRESETS}
         activeCamera={persisted.activeCamera}
         onCameraChange={(mode) => setPersisted((p) => ({ ...p, activeCamera: mode }))}
         cutaway={persisted.cutaway}
         onCutawayChange={(cut) => setPersisted((p) => ({ ...p, cutaway: cut }))}
+        exploded={persisted.exploded}
+        onExplodedChange={(exp) => setPersisted((p) => ({ ...p, exploded: exp }))}
         components={PWR_PLANT_COMPONENTS}
         selectedPartId={selectedPartId}
         onSelectPart={setSelectedPartId}
         buildScene={buildScene}
+        povTitle="Màn hình SCADA Điều vận Lò PWR"
+        renderPovOverlay={() => (
+          <PwrScadaPovOverlay data={data} netEfficiencyPct={netEfficiencyPct} />
+        )}
         fallbackDiagram={
           <PwrPlantFallbackDiagram
             data={data}
@@ -219,7 +231,7 @@ export function PwrPlantApparatusV3({
                 color: "#fde68a",
               }}
             >
-              Vòng 1: {data.pressurizerMpa.toFixed(1)} MPa · {data.loop1ColdLegC.toFixed(0)}→{data.loop1HotLegC.toFixed(0)} °C (Lỏng, dưới sôi +{data.subcoolingMarginC.toFixed(0)} °C)
+              Vòng 1: {pressBar} bar · {data.loop1ColdLegC.toFixed(0)}→{data.loop1HotLegC.toFixed(0)} °C (Lỏng +{data.subcoolingMarginC.toFixed(0)} °C)
             </span>
             <span
               style={{
@@ -237,7 +249,6 @@ export function PwrPlantApparatusV3({
         }
       />
 
-      {/* Live SCADA Digital Readout Strip */}
       <DigitalMeterStrip
         items={[
           {
@@ -252,15 +263,15 @@ export function PwrPlantApparatusV3({
             tone: "accent",
           },
           {
-            label: "Nhiệt độ tâm lò TB",
-            value: data.coreTempC.toFixed(1),
+            label: "Nhiệt độ T_hot / T_cold",
+            value: `${data.loop1HotLegC.toFixed(0)} / ${data.loop1ColdLegC.toFixed(0)}`,
             unit: "°C",
             tone: data.coreTempC > 322 ? "warn" : "default",
           },
           {
             label: "Áp suất Vòng 1 (T_sôi 345°C)",
-            value: data.pressurizerMpa.toFixed(2),
-            unit: "MPa",
+            value: `${pressBar} (${data.pressurizerMpa.toFixed(1)})`,
+            unit: "bar (MPa)",
             tone: "ok",
           },
           {
@@ -278,7 +289,6 @@ export function PwrPlantApparatusV3({
         ]}
       />
 
-      {/* SCADA Engineer Console */}
       <div
         style={{
           background: "#0f172a",
@@ -446,7 +456,6 @@ export function PwrPlantApparatusV3({
         </div>
       </div>
 
-      {/* 4-Stage Energy Chain & Verification Checklist */}
       <div
         style={{
           background: "#0b1324",
@@ -462,7 +471,7 @@ export function PwrPlantApparatusV3({
         }}
       >
         <span>
-          <strong style={{ color: "#38bdf8" }}>Chuỗi năng lượng:</strong> Phân hạch UO₂ ({data.nuclearPowerMw.toFixed(0)} MW_th) → Ống chữ U sinh hơi ({data.thermalTransferMw.toFixed(0)} MW_th) → Trục tua-bin ({data.mechanicalShaftMw.toFixed(0)} MW) → Điện 3 pha ({data.electricalOutputMw.toFixed(0)} MWₑ).
+          <strong style={{ color: "#38bdf8" }}>Chuỗi năng lượng:</strong> Hạt nhân UO₂ ({data.nuclearPowerMw.toFixed(0)} MW_th) → Nhiệt năng sinh hơi ({data.thermalTransferMw.toFixed(0)} MW_th) → Cơ năng tua-bin ({data.mechanicalShaftMw.toFixed(0)} MW) → Điện năng 3 pha ({data.electricalOutputMw.toFixed(0)} MWₑ).
         </span>
         <span style={{ color: done ? "#4ade80" : "#fbbf24", fontWeight: 600 }}>
           {done

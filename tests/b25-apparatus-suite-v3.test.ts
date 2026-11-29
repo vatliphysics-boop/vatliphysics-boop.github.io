@@ -8,6 +8,7 @@ import {
   SGK_TABLE_25_1,
 } from "@/lib/sgk-b25-decay";
 import { disposeObject3DDeep } from "../src/simulations-v3/core/hardware-primitives";
+import type { ApparatusCameraSpec, ApparatusComponent } from "../src/simulations-v3/core/types";
 
 import {
   ALPHA_IONIZATION_CUTOFF_CM,
@@ -52,6 +53,100 @@ import {
 } from "../src/simulations-v3/apparatus/mca-spectrum-station/parts";
 import { buildMcaSpectrumSceneRig } from "../src/simulations-v3/apparatus/mca-spectrum-station/geometry";
 
+const PURPLE_HEX_RE = /^#(8b5cf6|a855f7|c084fc|9333ea|7e22ce|6d28d9)/i;
+
+function assertRutherfordV3StationUpgrade(
+  stationLabel: string,
+  presets: readonly ApparatusCameraSpec<string>[],
+  components: readonly ApparatusComponent[],
+  root: THREE.Group,
+  setExploded: (amount: number) => void,
+): void {
+  assert.ok(presets.length >= 4, `${stationLabel}: expected >= 4 camera presets`);
+  const explodedPreset = presets.find((p) => p.mode === "exploded");
+  assert.ok(explodedPreset, `${stationLabel}: missing "exploded" camera preset`);
+  assert.equal(explodedPreset.autoExploded, true);
+
+  let nonZeroExplodedParts = 0;
+  const topPartObjects = new Map<string, THREE.Object3D>();
+  for (const child of root.children) {
+    const pid = child.userData?.partId;
+    if (typeof pid === "string" && !topPartObjects.has(pid)) {
+      topPartObjects.set(pid, child);
+    }
+  }
+
+  for (const comp of components) {
+    assert.ok(comp.pinCode && comp.pinCode.length > 0, `${stationLabel}/${comp.id}: missing pinCode`);
+    assert.ok(comp.pinLabel && comp.pinLabel.length > 0, `${stationLabel}/${comp.id}: missing pinLabel`);
+    assert.ok(comp.pinAccent && !PURPLE_HEX_RE.test(comp.pinAccent), `${stationLabel}/${comp.id}: invalid pinAccent`);
+    assert.ok(comp.materialVi && comp.materialVi.length > 15, `${stationLabel}/${comp.id}: missing materialVi`);
+    assert.ok(comp.whatIfRemovedVi && comp.whatIfRemovedVi.length > 15, `${stationLabel}/${comp.id}: missing whatIfRemovedVi`);
+
+    assert.ok(comp.anchor3D && comp.anchor3D.length === 3, `${stationLabel}/${comp.id}: missing anchor3D`);
+    comp.anchor3D.forEach((v) => assert.ok(Number.isFinite(v)));
+
+    assert.ok(comp.explodedOffset && comp.explodedOffset.length === 3, `${stationLabel}/${comp.id}: missing explodedOffset`);
+    comp.explodedOffset.forEach((v) => assert.ok(Number.isFinite(v)));
+
+    assert.ok(
+      comp.inspectCameraOffset && comp.inspectCameraOffset.length === 3,
+      `${stationLabel}/${comp.id}: missing inspectCameraOffset`,
+    );
+
+    const mag = Math.hypot(comp.explodedOffset[0], comp.explodedOffset[1], comp.explodedOffset[2]);
+    if (mag > 0.05) nonZeroExplodedParts += 1;
+  }
+
+  assert.ok(
+    nonZeroExplodedParts >= 5,
+    `${stationLabel}: expected >= 5 parts with non-zero explodedOffset, got ${nonZeroExplodedParts}`,
+  );
+
+  // Record base positions at setExploded(0)
+  setExploded(0);
+  const basePositions = new Map<string, THREE.Vector3>();
+  for (const [pid, obj] of topPartObjects.entries()) {
+    basePositions.set(pid, obj.position.clone());
+  }
+
+  // Trigger full exploded separation setExploded(1)
+  setExploded(1);
+  let movedGroups = 0;
+  for (const comp of components) {
+    const obj = topPartObjects.get(comp.id);
+    const base = basePositions.get(comp.id);
+    const off = comp.explodedOffset;
+    if (!obj || !base || !off) continue;
+    const expectedMag = Math.hypot(off[0], off[1], off[2]);
+    if (expectedMag > 0.01) {
+      const dx = obj.position.x - base.x;
+      const dy = obj.position.y - base.y;
+      const dz = obj.position.z - base.z;
+      assert.ok(Math.abs(dx - off[0]) < 1e-6, `${stationLabel}/${comp.id}: dx mismatch`);
+      assert.ok(Math.abs(dy - off[1]) < 1e-6, `${stationLabel}/${comp.id}: dy mismatch`);
+      assert.ok(Math.abs(dz - off[2]) < 1e-6, `${stationLabel}/${comp.id}: dz mismatch`);
+      movedGroups += 1;
+    }
+  }
+  assert.ok(movedGroups >= 5, `${stationLabel}: setExploded(1) must separate >= 5 part groups`);
+
+  let hasVisibleGuideLines = false;
+  root.traverse((obj) => {
+    if (obj instanceof THREE.LineSegments && obj.visible) {
+      hasVisibleGuideLines = true;
+    }
+  });
+  assert.equal(hasVisibleGuideLines, true, `${stationLabel}: expected visible exploded guide lines`);
+
+  // Restore assembled state setExploded(0)
+  setExploded(0);
+  for (const [pid, obj] of topPartObjects.entries()) {
+    const base = basePositions.get(pid)!;
+    assert.ok(obj.position.distanceTo(base) < 1e-6, `${stationLabel}/${pid}: failed to restore base position`);
+  }
+}
+
 describe("B25 V3 Suite — 1. Gold-Leaf Electroscope Air Ionization (SGK Hình 25.1)", () => {
   it("preserves gold-leaf deflection when source shutter is closed (< 0.02 deg/s leakage)", () => {
     const engine = createElectroscopeEngine(101);
@@ -59,7 +154,6 @@ describe("B25 V3 Suite — 1. Gold-Leaf Electroscope Air Ionization (SGK Hình 2
     assert.equal(state.data.shutterOpen, false);
     assert.equal(state.data.leafAngleDeg, DEFAULT_CHARGED_LEAF_ANGLE_DEG);
 
-    // Advance 10 seconds at 60 FPS (dt = 1/60 <= 0.033)
     for (let i = 0; i < 600; i++) {
       state = engine.step(state, 1 / 60);
     }
@@ -76,7 +170,6 @@ describe("B25 V3 Suite — 1. Gold-Leaf Electroscope Air Ionization (SGK Hình 2
     assert.ok(state.data.diagnostics.reachesKnob);
     assert.ok(state.data.diagnostics.dischargeRateDegPerSec > 5.0);
 
-    // Step 2 seconds: leaf collapses noticeably and air ion cloud forms
     for (let i = 0; i < 120; i++) {
       state = engine.step(state, 1 / 60);
     }
@@ -84,7 +177,6 @@ describe("B25 V3 Suite — 1. Gold-Leaf Electroscope Air Ionization (SGK Hình 2
     assert.ok(angleAfterAlpha < 30, `Expected rapid alpha collapse < 30°, got ${angleAfterAlpha}`);
     assert.ok(state.data.airIons.length > 10, "Expected dense (+/-) air ion cloud");
 
-    // Insert 0.1 mm paper sheet -> immediately cuts off radiation ionization near knob
     state = engine.dispatch(state, { type: "set_absorber", absorber: "paper_01mm" });
     assert.equal(state.data.diagnostics.blockedByAbsorber, true);
     assert.equal(state.data.diagnostics.reachesKnob, false);
@@ -106,7 +198,7 @@ describe("B25 V3 Suite — 1. Gold-Leaf Electroscope Air Ionization (SGK Hình 2
     let state = engine.dispatch(engine.initialState, { type: "set_shutter", open: true });
     state = engine.dispatch(state, {
       type: "set_distance_cm",
-      distanceCm: ALPHA_IONIZATION_CUTOFF_CM + 1.0, // 6.5 cm > 5.5 cm
+      distanceCm: ALPHA_IONIZATION_CUTOFF_CM + 1.0,
     });
 
     assert.equal(state.data.diagnostics.outOfAirRange, true);
@@ -114,7 +206,6 @@ describe("B25 V3 Suite — 1. Gold-Leaf Electroscope Air Ionization (SGK Hình 2
     assert.equal(state.data.diagnostics.ionizationCurrentPa, 0);
     assert.ok(state.data.diagnostics.dischargeRateDegPerSec < 0.02);
 
-    // Beta- penetrates 0.1 mm paper, stopped by 3.0 mm Aluminum
     assert.equal(computeAbsorberTransmission("sr90_beta", "paper_01mm"), 0.9);
     assert.equal(computeAbsorberTransmission("sr90_beta", "aluminum_3mm"), 0);
 
@@ -148,9 +239,8 @@ describe("B25 V3 Suite — 1. Gold-Leaf Electroscope Air Ionization (SGK Hình 2
     );
   });
 
-  it("builds valid 3D Three.js Electroscope rig with >= 3 camera presets, InstancedMesh pools, and clean disposal", () => {
-    assert.ok(ELECTROSCOPE_CAMERA_PRESETS.length >= 3);
-    assert.ok(ELECTROSCOPE_COMPONENTS.length >= 6);
+  it("builds Rutherford-V3 Electroscope 3D rig with anchor3D, explodedOffset, setExploded(1), dynamic anchors, and clean disposal", () => {
+    assert.ok(ELECTROSCOPE_COMPONENTS.length >= 7);
 
     const engine = createElectroscopeEngine(404);
     let state = engine.dispatch(engine.initialState, { type: "set_shutter", open: true });
@@ -160,6 +250,21 @@ describe("B25 V3 Suite — 1. Gold-Leaf Electroscope Air Ionization (SGK Hình 2
     rig.updateFromState(state.data, state.clock);
     rig.setCutaway(true);
     rig.setSelectedPart("brass_knob_rod");
+
+    assertRutherfordV3StationUpgrade(
+      "Electroscope",
+      ELECTROSCOPE_CAMERA_PRESETS,
+      ELECTROSCOPE_COMPONENTS,
+      rig.root,
+      (amt) => rig.setExploded(amt),
+    );
+
+    const dyn0 = rig.getDynamicAnchors();
+    assert.ok(dyn0.source_clamp_rail && dyn0.absorber_slot);
+    rig.setExploded(1);
+    const dynExp = rig.getDynamicAnchors();
+    assert.ok(dynExp.source_clamp_rail![0] < dyn0.source_clamp_rail![0] - 0.5);
+    rig.setExploded(0);
 
     let instancedCount = 0;
     const seenParts = new Set<string>();
@@ -232,7 +337,6 @@ describe("B25 V3 Suite — 2. Ba-137m Scaler-Logger & SGK Table 25.1 Metrology",
     assert.equal(state.data.subtractBackground, true);
     assert.equal(state.data.rows[0].displayedActivityBq, 151);
 
-    // Toggle background subtraction OFF -> displayed activity includes natural background
     state = engine.dispatch(state, { type: "toggle_subtract_background" });
     assert.equal(state.data.subtractBackground, false);
     assert.equal(
@@ -240,7 +344,6 @@ describe("B25 V3 Suite — 2. Ba-137m Scaler-Logger & SGK Table 25.1 Metrology",
       151 + state.data.backgroundBq,
     );
 
-    // Switch to Ba-137m lab mode (T = 153 s) and acquire all 8 rows
     let baState = engine.dispatch(state, { type: "set_mode", mode: "ba137m_lab" });
     baState = engine.dispatch(baState, { type: "acquire_all_timestamps" });
     const reg = computeLnActivityRegression(
@@ -255,8 +358,7 @@ describe("B25 V3 Suite — 2. Ba-137m Scaler-Logger & SGK Table 25.1 Metrology",
     );
   });
 
-  it("builds valid 3D Three.js Ba-137m Scaler-Logger rig with lead castle cutaway & InstancedMesh", () => {
-    assert.ok(BA137M_SCALER_CAMERA_PRESETS.length >= 3);
+  it("builds Rutherford-V3 Ba-137m Scaler-Logger 3D rig with anchor3D, explodedOffset, setExploded(1), and InstancedMesh", () => {
     const engine = createBa137mScalerEngine(777);
     let state = engine.initialState;
     for (let i = 0; i < 15; i++) {
@@ -267,6 +369,14 @@ describe("B25 V3 Suite — 2. Ba-137m Scaler-Logger & SGK Table 25.1 Metrology",
     rig.updateFromState(state.data, state.clock);
     rig.setCutaway(true);
     rig.setSelectedPart("lead_shield_castle");
+
+    assertRutherfordV3StationUpgrade(
+      "Ba137mScaler",
+      BA137M_SCALER_CAMERA_PRESETS,
+      BA137M_SCALER_COMPONENTS,
+      rig.root,
+      (amt) => rig.setExploded(amt),
+    );
 
     const seenParts = new Set<string>();
     let hasInstanced = false;
@@ -322,7 +432,7 @@ describe("B25 V3 Suite — 3. Multi-Channel Analyzer (MCA) & Nuclear Reaction Ki
     assert.ok(Math.abs(b10Kin.k2MeV - 1.015) < 0.003);
   });
 
-  it("produces deterministic MCA spectral peaks with seeded PRNG and builds valid 3D vacuum chamber rig", () => {
+  it("produces deterministic MCA spectral peaks and builds Rutherford-V3 3D vacuum chamber rig with setExploded(1)", () => {
     const engA = createMcaSpectrumEngine(9001);
     const engB = createMcaSpectrumEngine(9001);
 
@@ -350,19 +460,26 @@ describe("B25 V3 Suite — 3. Multi-Channel Analyzer (MCA) & Nuclear Reaction Ki
     assert.ok(nearAlphaCounts > 200, `Expected strong K_alpha peak, got ${nearAlphaCounts}`);
     assert.ok(nearRecoilCounts > 80, `Expected distinct Pb-206 recoil peak, got ${nearRecoilCounts}`);
 
-    assert.ok(MCA_SPECTRUM_CAMERA_PRESETS.length >= 3);
     const rig = buildMcaSpectrumSceneRig();
     rig.updateFromState(stateA.data, stateA.clock);
     rig.setCutaway(true);
     rig.setSelectedPart("silicon_pips_detector");
 
+    assertRutherfordV3StationUpgrade(
+      "McaSpectrum",
+      MCA_SPECTRUM_CAMERA_PRESETS,
+      MCA_SPECTRUM_COMPONENTS,
+      rig.root,
+      (amt) => rig.setExploded(amt),
+    );
+
     const seenParts = new Set<string>();
-    let hasInstanced = false;
+    let instancedCount = 0;
     rig.root.traverse((obj) => {
-      if (obj instanceof THREE.InstancedMesh) hasInstanced = true;
+      if (obj instanceof THREE.InstancedMesh) instancedCount += 1;
       if (typeof obj.userData?.partId === "string") seenParts.add(obj.userData.partId);
     });
-    assert.equal(hasInstanced, true);
+    assert.ok(instancedCount >= 2, "Expected InstancedMesh for chamber tracks & live 3D MCA histogram");
     for (const comp of MCA_SPECTRUM_COMPONENTS) {
       assert.ok(seenParts.has(comp.id), `Missing 3D tagged partId: ${comp.id}`);
     }

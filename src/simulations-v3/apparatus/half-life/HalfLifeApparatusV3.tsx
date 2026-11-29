@@ -19,7 +19,11 @@ import {
   parseHalfLifeV3State,
 } from "./parts";
 import { createHalfLifeSceneRig, type HalfLifeSceneRig } from "./geometry";
-import { HalfLifeFallbackDiagram, HalfLifeSyncChartCard } from "./HalfLifeFallbackDiagram";
+import {
+  HalfLifeFallbackDiagram,
+  HalfLifeScalerPovOverlay,
+  HalfLifeSyncChartCard,
+} from "./HalfLifeFallbackDiagram";
 
 export { B23_HALF_LIFE_V3_STORAGE_KEY, type HalfLifeChartMode } from "./parts";
 
@@ -278,6 +282,10 @@ export function HalfLifeApparatusV3({ onProgress }: HalfLifeApparatusV3Props) {
           onSelectPart={(id) => setState((prev) => ({ ...prev, selectedPartId: id }))}
           buildScene={buildScene}
           minHeightPx={390}
+          povTitle="Đồng hồ Scaler N(t) & H(t) thời gian thực"
+          renderPovOverlay={() => (
+            <HalfLifeScalerPovOverlay ensemble={ensemble} snapshot={currentSnapshot} />
+          )}
           statusBadges={
             <>
               <span style={{ padding: "4px 9px", borderRadius: "6px", background: "rgba(15, 23, 42, 0.9)", border: "1px solid #fb923c", color: "#fdba74", fontSize: "12px", fontWeight: 700 }}>

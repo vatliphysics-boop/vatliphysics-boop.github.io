@@ -10,8 +10,10 @@ import {
   type NuclearPhysicsLessonCode,
 } from "@/lib/curriculum";
 import { B22ConservationWorkbench } from "@/components/learning/chapter4/B22ConservationWorkbench";
+import { AtomicModelsComparisonSim } from "@/components/learning/AtomicModelsComparisonSim";
 import { RutherfordApparatusV3 } from "@/simulations-v3/apparatus/rutherford/RutherfordApparatusV3";
 import { MassSpectrometerApparatusV3 } from "@/simulations-v3/apparatus/mass-spectrometer/MassSpectrometerApparatusV3";
+import { BlackettApparatusV3 } from "@/simulations-v3/apparatus/blackett/BlackettApparatusV3";
 import { PenningGammaApparatusV3 } from "@/simulations-v3/apparatus/penning-gamma-spectrometer/PenningGammaApparatusV3";
 import { FissionChamberApparatusV3 } from "@/simulations-v3/apparatus/fission-chamber/FissionChamberApparatusV3";
 import { TokamakApparatusV3 } from "@/simulations-v3/apparatus/tokamak/TokamakApparatusV3";
@@ -23,7 +25,9 @@ import { AmsCarbon14ApparatusV3 } from "@/simulations-v3/apparatus/ams-carbon14/
 import { PwrPlantApparatusV3 } from "@/simulations-v3/apparatus/pwr-plant/PwrPlantApparatusV3";
 import { PetSpectApparatusV3 } from "@/simulations-v3/apparatus/pet-spect-scanner/PetSpectApparatusV3";
 import { CobaltIrradiatorApparatusV3 } from "@/simulations-v3/apparatus/cobalt-irradiator/CobaltIrradiatorApparatusV3";
+import { ElectroscopeApparatusV3 } from "@/simulations-v3/apparatus/electroscope-ionization/ElectroscopeApparatusV3";
 import { Ba137mScalerApparatusV3 } from "@/simulations-v3/apparatus/ba137m-scaler-logger/Ba137mScalerApparatusV3";
+import { McaSpectrumApparatusV3 } from "@/simulations-v3/apparatus/mca-spectrum-station/McaSpectrumApparatusV3";
 import { getStationByActivityKey } from "@/simulations-v3/core/ApparatusRegistry";
 
 export type ActivityKey = CanonicalActivityKey;
@@ -122,6 +126,55 @@ export function FixedPhysicsActivityRenderer({
 
     default:
       return <UnavailableActivity activityKey={activityKey} />;
+  }
+}
+
+export function StationApparatusRenderer({
+  stationId,
+  onProgress,
+}: {
+  readonly stationId: string;
+  readonly onProgress?: (done: boolean) => void;
+}) {
+  switch (stationId) {
+    case "rutherford":
+      return <RutherfordApparatusV3 onProgress={onProgress} />;
+    case "atomic-models":
+      return <AtomicModelsComparisonSim onProgress={onProgress} />;
+    case "mass-spectrometer":
+      return <MassSpectrometerApparatusV3 mode="isotopes" onProgress={onProgress} />;
+    case "blackett":
+      return <BlackettApparatusV3 />;
+    case "penning-gamma-spectrometer":
+      return <PenningGammaApparatusV3 onProgress={onProgress} />;
+    case "fission-chamber":
+      return <FissionChamberApparatusV3 onProgress={onProgress} />;
+    case "tokamak":
+      return <TokamakApparatusV3 onProgress={onProgress} />;
+    case "geiger":
+      return <GeigerApparatusV3 onProgress={onProgress} />;
+    case "radiation-field":
+      return <RadiationFieldApparatusV3 onProgress={onProgress} />;
+    case "half-life":
+      return <HalfLifeApparatusV3 onProgress={onProgress} />;
+    case "shielding-bench":
+      return <ShieldingBenchApparatusV3 onProgress={onProgress} />;
+    case "ams-carbon14":
+      return <AmsCarbon14ApparatusV3 onProgress={onProgress} />;
+    case "pwr-plant":
+      return <PwrPlantApparatusV3 initialFocus="reactor_control" onProgress={onProgress} />;
+    case "pet-spect-scanner":
+      return <PetSpectApparatusV3 onProgress={onProgress} />;
+    case "cobalt-irradiator":
+      return <CobaltIrradiatorApparatusV3 onProgress={onProgress} />;
+    case "electroscope-ionization":
+      return <ElectroscopeApparatusV3 onProgress={onProgress} />;
+    case "ba137m-scaler-logger":
+      return <Ba137mScalerApparatusV3 onProgress={onProgress} />;
+    case "mca-spectrum-station":
+      return <McaSpectrumApparatusV3 onProgress={onProgress} />;
+    default:
+      return null;
   }
 }
 

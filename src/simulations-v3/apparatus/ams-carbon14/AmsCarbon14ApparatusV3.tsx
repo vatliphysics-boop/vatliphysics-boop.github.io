@@ -28,7 +28,10 @@ import {
   parseAmsCarbon14State,
 } from "./parts";
 import { createAmsCarbon14SceneRig, type AmsCarbon14SceneRig } from "./geometry";
-import { AmsCarbon14FallbackDiagram } from "./AmsCarbon14FallbackDiagram";
+import {
+  AmsCarbon14FallbackDiagram,
+  AmsDeltaEEPovOverlay,
+} from "./AmsCarbon14FallbackDiagram";
 
 export { B23_AMS_CARBON14_STORAGE_KEY } from "./parts";
 
@@ -195,6 +198,8 @@ export function AmsCarbon14ApparatusV3({ onProgress }: AmsCarbon14ApparatusV3Pro
         onSelectPart={(id) => setState((prev) => ({ ...prev, selectedPartId: id }))}
         buildScene={buildScene}
         minHeightPx={400}
+        povTitle="Buồng đếm ion hóa đa anode ΔE – E (¹⁴C)"
+        renderPovOverlay={() => <AmsDeltaEEPovOverlay evaluation={evaluation} />}
         statusBadges={
           <>
             <span style={{ padding: "4px 10px", borderRadius: "6px", background: "rgba(15, 23, 42, 0.9)", border: "1px solid #38bdf8", color: "#e0f2fe", fontSize: "12px", fontWeight: 700 }}>

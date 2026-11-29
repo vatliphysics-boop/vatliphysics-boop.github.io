@@ -15,6 +15,7 @@ import {
 import { buildMcaSpectrumSceneRig, type McaSpectrumRigHandle } from "./geometry";
 import { McaConservationPanel } from "./McaConservationPanel";
 import { McaSpectrumFallbackDiagram } from "./McaSpectrumFallbackDiagram";
+import { McaSpectrumPovOverlay } from "./McaSpectrumPovOverlay";
 import {
   MCA_SPECTRUM_CAMERA_PRESETS,
   MCA_SPECTRUM_COMPONENTS,
@@ -34,6 +35,7 @@ export function McaSpectrumApparatusV3({ onProgress }: McaSpectrumApparatusV3Pro
   const [uiState, setUiState] = useState(() => initialEngine.initialState);
   const [activeCamera, setActiveCamera] = useState<McaSpectrumCameraMode>("overview");
   const [cutaway, setCutaway] = useState(false);
+  const [exploded, setExploded] = useState(false);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [inspectedCases, setInspectedCases] = useState<readonly McaReactionCaseId[]>([
     "po210_alpha",
@@ -87,6 +89,7 @@ export function McaSpectrumApparatusV3({ onProgress }: McaSpectrumApparatusV3Pro
         rig.updateFromState(simStateRef.current.data, elapsedSec);
       },
       setCutaway: (enabled) => rig.setCutaway(enabled),
+      setExploded: (amount) => rig.setExploded(amount),
       setSelectedPart: (partId) => rig.setSelectedPart(partId),
       disposeExtra: () => {
         rigRef.current = null;
@@ -112,10 +115,14 @@ export function McaSpectrumApparatusV3({ onProgress }: McaSpectrumApparatusV3Pro
         onCameraChange={setActiveCamera}
         cutaway={cutaway}
         onCutawayChange={setCutaway}
+        exploded={exploded}
+        onExplodedChange={setExploded}
         components={MCA_SPECTRUM_COMPONENTS}
         selectedPartId={selectedPartId}
         onSelectPart={setSelectedPartId}
         buildScene={buildScene}
+        povTitle="Màn hình Phổ kế Đa kênh MCA (Đỉnh K_α & E_γ)"
+        renderPovOverlay={() => <McaSpectrumPovOverlay data={data} />}
         minHeightPx={420}
         statusBadges={
           <>

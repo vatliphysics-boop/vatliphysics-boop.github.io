@@ -28,7 +28,11 @@ import {
   SHIELDING_SAFETY_QUIZ_OPTIONS,
 } from "./parts";
 import { createShieldingBenchSceneRig, type ShieldingBenchSceneRig } from "./geometry";
-import { SgkRadiationWarningSignsRow, ShieldingBenchFallbackDiagram } from "./ShieldingBenchFallbackDiagram";
+import {
+  SgkRadiationWarningSignsRow,
+  ShieldingBenchFallbackDiagram,
+  ShieldingSurveyMeterPovOverlay,
+} from "./ShieldingBenchFallbackDiagram";
 
 export { B23_SHIELDING_BENCH_STORAGE_KEY } from "./parts";
 
@@ -253,6 +257,8 @@ export function ShieldingBenchApparatusV3({ onProgress }: ShieldingBenchApparatu
         onSelectPart={(id) => setState((prev) => ({ ...prev, selectedPartId: id }))}
         buildScene={buildScene}
         minHeightPx={400}
+        povTitle="Đồng hồ đo suất liều μSv/h & CPM"
+        renderPovOverlay={() => <ShieldingSurveyMeterPovOverlay evaluation={evaluation} />}
         statusBadges={
           <span
             style={{

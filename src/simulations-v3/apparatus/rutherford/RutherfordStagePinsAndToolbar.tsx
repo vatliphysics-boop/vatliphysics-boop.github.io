@@ -304,6 +304,28 @@ export function RutherfordStageToolbarAndFooter({
 
         <button
           type="button"
+          data-testid="v3-exploded-rutherford"
+          aria-pressed={cameraMode === "exploded"}
+          onClick={() =>
+            onCameraModeChange(cameraMode === "exploded" ? "orbit" : "exploded")
+          }
+          style={{
+            padding: "6px 10px",
+            fontSize: "12px",
+            fontWeight: 700,
+            borderRadius: "6px",
+            border: cameraMode === "exploded" ? "1px solid #22d3ee" : "1px solid rgba(255,255,255,0.28)",
+            background: cameraMode === "exploded" ? "rgba(14, 116, 144, 0.88)" : "rgba(15, 23, 42, 0.82)",
+            color: cameraMode === "exploded" ? "#ecfeff" : "#e2e8f0",
+            cursor: "pointer",
+            minHeight: "34px",
+          }}
+        >
+          {cameraMode === "exploded" ? "Tách rời linh kiện: BẬT" : "Tách rời linh kiện"}
+        </button>
+
+        <button
+          type="button"
           onClick={() => setShowMoreCameras((v) => !v)}
           aria-expanded={showMoreCameras}
           style={{

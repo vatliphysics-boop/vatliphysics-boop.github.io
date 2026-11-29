@@ -32,6 +32,7 @@ import {
   type TeacherLessonDraft,
 } from "@/lib/chapter4-lessons";
 import { Chapter4SectionBody } from "./Chapter4SectionBody";
+import { ApparatusViewModeProvider } from "@/simulations-v3/core/view-mode-context";
 import styles from "./NuclearLabManual.module.css";
 
 const EMPTY_RAW = () => "";
@@ -110,6 +111,7 @@ export interface VisualLearningStudioProps {
   readonly initialTeacherMode?: boolean;
   readonly initialPhase?: string;
   readonly initialSection?: string;
+  readonly initialView?: string;
 }
 
 export function VisualLearningStudio({
@@ -117,6 +119,7 @@ export function VisualLearningStudio({
   initialTeacherMode = false,
   initialPhase,
   initialSection,
+  initialView,
 }: VisualLearningStudioProps) {
   const router = useRouter();
   const sampleLesson = getChapter4Lesson(code);
@@ -1120,15 +1123,17 @@ export function VisualLearningStudio({
                     ))}
                 </header>
 
-                <Chapter4SectionBody
-                  lessonCode={sampleLesson.code}
-                  section={sec}
-                  notebook={notebook}
-                  onSavePreClassPrediction={handleSavePreClassPrediction}
-                  onPatchNotebook={handlePatchNotebook}
-                  onMarkSectionComplete={handleMarkSectionComplete}
-                  onJumpToSection={selectSection}
-                />
+                <ApparatusViewModeProvider initialView={initialView}>
+                  <Chapter4SectionBody
+                    lessonCode={sampleLesson.code}
+                    section={sec}
+                    notebook={notebook}
+                    onSavePreClassPrediction={handleSavePreClassPrediction}
+                    onPatchNotebook={handlePatchNotebook}
+                    onMarkSectionComplete={handleMarkSectionComplete}
+                    onJumpToSection={selectSection}
+                  />
+                </ApparatusViewModeProvider>
 
                 <div className={styles.evidenceCard}>
                   <label

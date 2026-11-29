@@ -245,7 +245,7 @@ export function disposeGeigerObjectTree(root: THREE.Object3D): void {
   const seenGeos = new Set<THREE.BufferGeometry>();
   const seenMats = new Set<THREE.Material>();
   root.traverse((obj) => {
-    if (obj instanceof THREE.Mesh) {
+    if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points) {
       if (obj.geometry && !seenGeos.has(obj.geometry)) {
         seenGeos.add(obj.geometry);
         obj.geometry.dispose();

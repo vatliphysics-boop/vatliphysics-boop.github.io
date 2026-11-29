@@ -1,21 +1,31 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import * as THREE from "three";
 import { disposeObject3DDeep } from "../src/simulations-v3/core/hardware-primitives";
 import {
   COBALT_CAMERA_PRESETS,
   COBALT_IRRADIATOR_REGISTRY,
 } from "../src/simulations-v3/apparatus/cobalt-irradiator/parts";
-import { createCobaltIrradiatorMeshes } from "../src/simulations-v3/apparatus/cobalt-irradiator/geometry";
+import {
+  buildCobaltIrradiatorScene,
+  createCobaltIrradiatorMeshes,
+} from "../src/simulations-v3/apparatus/cobalt-irradiator/geometry";
 import {
   PET_SPECT_CAMERA_PRESETS,
   PET_SPECT_REGISTRY,
 } from "../src/simulations-v3/apparatus/pet-spect-scanner/parts";
-import { createPetSpectMeshes } from "../src/simulations-v3/apparatus/pet-spect-scanner/geometry";
+import {
+  buildPetSpectScene,
+  createPetSpectMeshes,
+} from "../src/simulations-v3/apparatus/pet-spect-scanner/geometry";
 import {
   PWR_CAMERA_PRESETS,
   PWR_PLANT_REGISTRY,
 } from "../src/simulations-v3/apparatus/pwr-plant/parts";
-import { createPwrPlantMeshes } from "../src/simulations-v3/apparatus/pwr-plant/geometry";
+import {
+  buildPwrPlantScene,
+  createPwrPlantMeshes,
+} from "../src/simulations-v3/apparatus/pwr-plant/geometry";
 import {
   COBALT60_GAMMA_ENERGIES_MEV,
   computeDosimeterHexColor,
@@ -247,10 +257,54 @@ describe("B24 V3 Suite — 3. Industrial Co-60 Gamma Irradiator Engine (b24_bio_
   });
 });
 
-describe("B24 V3 Suite — 4. 3D Hardware Geometry Builders, Registries & Clean Disposal", () => {
-  it("builds PWR 3D plant scene with >= 3 camera presets, cutaway toggle, and CRDM/turbine kinematics", () => {
-    assert.ok(PWR_CAMERA_PRESETS.length >= 3);
-    assert.ok(PWR_PLANT_REGISTRY.components.length >= 8);
+describe("B24 V3 Suite — 4. 3D Hardware Geometry Builders, Rutherford-V3 Metadata & Exploded Rigs", () => {
+  it("populates full Rutherford-V3 metadata (anchor3D, explodedOffset, materialVi, whatIfRemovedVi) and exploded presets across all 3 B24 stations", () => {
+    for (const [stationName, presets, registry] of [
+      ["pwr-plant", PWR_CAMERA_PRESETS, PWR_PLANT_REGISTRY],
+      ["pet-spect-scanner", PET_SPECT_CAMERA_PRESETS, PET_SPECT_REGISTRY],
+      ["cobalt-irradiator", COBALT_CAMERA_PRESETS, COBALT_IRRADIATOR_REGISTRY],
+    ] as const) {
+      const explodedPreset = presets.find((p) => p.mode === "exploded");
+      assert.ok(explodedPreset, `${stationName} must include an "exploded" camera preset`);
+      assert.equal(explodedPreset.autoExploded, true);
+
+      let nonZeroExplodedCount = 0;
+      for (const comp of registry.components) {
+        assert.ok(comp.pinCode && comp.pinCode.length > 0, `${stationName}:${comp.id} missing pinCode`);
+        assert.ok(comp.pinLabel && comp.pinLabel.length > 0, `${stationName}:${comp.id} missing pinLabel`);
+        assert.ok(comp.pinAccent && comp.pinAccent.startsWith("#"), `${stationName}:${comp.id} missing pinAccent`);
+        assert.ok(
+          Array.isArray(comp.anchor3D) &&
+            comp.anchor3D.length === 3 &&
+            comp.anchor3D.every((v) => Number.isFinite(v)),
+          `${stationName}:${comp.id} must define finite 3-tuple anchor3D`,
+        );
+        assert.ok(
+          Array.isArray(comp.explodedOffset) &&
+            comp.explodedOffset.length === 3 &&
+            comp.explodedOffset.every((v) => Number.isFinite(v)),
+          `${stationName}:${comp.id} must define finite 3-tuple explodedOffset`,
+        );
+        assert.ok(
+          Array.isArray(comp.inspectCameraOffset) && comp.inspectCameraOffset.length === 3,
+          `${stationName}:${comp.id} must define inspectCameraOffset`,
+        );
+        assert.ok(comp.materialVi && comp.materialVi.length > 15, `${stationName}:${comp.id} missing materialVi`);
+        assert.ok(
+          comp.whatIfRemovedVi && comp.whatIfRemovedVi.length > 15,
+          `${stationName}:${comp.id} missing whatIfRemovedVi`,
+        );
+        if (Math.hypot(comp.explodedOffset[0], comp.explodedOffset[1], comp.explodedOffset[2]) > 0.05) {
+          nonZeroExplodedCount += 1;
+        }
+      }
+      assert.ok(nonZeroExplodedCount >= 5, `${stationName} must separate at least 5 subassemblies on explode`);
+    }
+  });
+
+  it("builds PWR 3D plant scene with >= 4 camera presets, cutaway toggle, CRDM/turbine kinematics, and setExploded(1)", () => {
+    assert.ok(PWR_CAMERA_PRESETS.length >= 4);
+    assert.ok(PWR_PLANT_REGISTRY.components.length >= 10);
 
     const pwr = createPwrPlantMeshes();
     const engine = createPwrPlantEngine();
@@ -264,6 +318,19 @@ describe("B24 V3 Suite — 4. 3D Hardware Geometry Builders, Registries & Clean 
     assert.ok(pwr.controlRodAssembly.position.y < y0, "Control rods must physically drop in 3D on SCRAM");
     assert.ok(pwr.turbineRotorGroup.rotation.x > rot0, "Steam turbine rotor must rotate on shaft");
 
+    // Verify setExploded(1) separates containment dome, CRDM head, SG shell, and turbine casing
+    const domeBaseY = pwr.containmentGroup.position.y;
+    const crdmBaseY = pwr.crdmGroup.position.y;
+    pwr.setExploded(1);
+    assert.equal(pwr.explodedRig.getAmount(), 1);
+    assert.ok(pwr.containmentGroup.position.y > domeBaseY + 1.5, "Containment dome must lift on setExploded(1)");
+    assert.ok(pwr.crdmGroup.position.y > crdmBaseY + 1.0, "CRDM head must lift on setExploded(1)");
+    assert.ok(pwr.sgUpperShellGroup.position.y > 0.5, "SG upper shell must separate on setExploded(1)");
+    assert.ok(pwr.turbineCasingGroup.position.y > 0.5, "Turbine casing must lift on setExploded(1)");
+    pwr.setExploded(0);
+    assert.equal(pwr.explodedRig.getAmount(), 0);
+    assert.ok(Math.abs(pwr.containmentGroup.position.y - domeBaseY) < 1e-6);
+
     pwr.setCutaway(true);
     assert.equal(pwr.cutawayShellGroup.visible, false);
     pwr.setCutaway(false);
@@ -271,11 +338,16 @@ describe("B24 V3 Suite — 4. 3D Hardware Geometry Builders, Registries & Clean 
     pwr.setSelectedPart("rpv-core");
     pwr.setSelectedPart(null);
     disposeObject3DDeep(pwr.root);
+
+    const built = buildPwrPlantScene(new THREE.Scene(), () => engine.initialState.data);
+    assert.equal(typeof built.setExploded, "function");
+    built.setExploded?.(1);
+    disposeObject3DDeep(built.root);
   });
 
-  it("builds PET-SPECT 3D scanner with 28 LYSO crystal modules, motorized couch, and SPECT head rotation", () => {
-    assert.ok(PET_SPECT_CAMERA_PRESETS.length >= 3);
-    assert.ok(PET_SPECT_REGISTRY.components.length >= 6);
+  it("builds PET-SPECT 3D scanner with 28 LYSO+SiPM blocks, scissor-lift couch, SPECT heads, and setExploded(1)", () => {
+    assert.ok(PET_SPECT_CAMERA_PRESETS.length >= 4);
+    assert.ok(PET_SPECT_REGISTRY.components.length >= 7);
 
     const scanner = createPetSpectMeshes();
     assert.equal(scanner.lysoModuleMeshes.length, 28);
@@ -286,15 +358,30 @@ describe("B24 V3 Suite — 4. 3D Hardware Geometry Builders, Registries & Clean 
     scanner.updateFromState(st.data, 0.033, 0.5);
     assert.ok(scanner.slidingBedGroup.position.z > 0.4);
 
+    // Verify setExploded(1) separates outer gantry cowling, LYSO ring, SPECT heads, and couch
+    scanner.setExploded(1);
+    assert.equal(scanner.explodedRig.getAmount(), 1);
+    assert.ok(scanner.gantryGroup.position.y > 1.0, "Outer gantry cowling must separate on setExploded(1)");
+    assert.ok(scanner.lysoGroup.position.y > 0.3, "LYSO+SiPM ring must separate on setExploded(1)");
+    assert.ok(scanner.spectHeadGroup.position.y > 1.1, "SPECT head must expand radially on setExploded(1)");
+    assert.ok(scanner.couchGroup.position.z > 1.0, "Patient couch must separate forward on setExploded(1)");
+    scanner.setExploded(0);
+    assert.equal(scanner.explodedRig.getAmount(), 0);
+
     scanner.setCutaway(true);
     assert.equal(scanner.cutawayShroudGroup.visible, false);
     scanner.setSelectedPart("lyso-detector-ring");
     disposeObject3DDeep(scanner.root);
+
+    const built = buildPetSpectScene(new THREE.Scene(), () => engine.initialState.data);
+    assert.equal(typeof built.setExploded, "function");
+    built.setExploded?.(1);
+    disposeObject3DDeep(built.root);
   });
 
-  it("builds Co-60 3D irradiator bunker with hoist kinematics, Cherenkov halo, and dosimeter color updates", () => {
-    assert.ok(COBALT_CAMERA_PRESETS.length >= 3);
-    assert.ok(COBALT_IRRADIATOR_REGISTRY.components.length >= 6);
+  it("builds Co-60 3D irradiator bunker with hoist kinematics, Cherenkov pool, monorail dosimeters, and setExploded(1)", () => {
+    assert.ok(COBALT_CAMERA_PRESETS.length >= 4);
+    assert.ok(COBALT_IRRADIATOR_REGISTRY.components.length >= 7);
 
     const irr = createCobaltIrradiatorMeshes();
     const yPool = irr.sourceRackGroup.position.y;
@@ -305,9 +392,25 @@ describe("B24 V3 Suite — 4. 3D Hardware Geometry Builders, Registries & Clean 
     irr.updateFromState(st.data, 0.033, 2.0);
 
     assert.ok(irr.sourceRackGroup.position.y > yPool + 2.0, "Source rack must hoist out of pool into chamber");
+
+    // Verify setExploded(1) separates concrete labyrinth, source rack holder, cable hoist, and monorail
+    irr.setExploded(1);
+    assert.equal(irr.explodedRig.getAmount(), 1);
+    assert.ok(irr.bunkerGroup.position.y > 1.0, "Concrete labyrinth must lift on setExploded(1)");
+    assert.ok(irr.sourceRackHolder.position.y > 0.5, "Co-60 rack holder must separate on setExploded(1)");
+    assert.ok(irr.hoistGroup.position.y > 1.0, "Cable hoist & sheaves must lift on setExploded(1)");
+    assert.ok(irr.conveyorGroup.position.y > 0.6, "Closed-loop monorail must separate on setExploded(1)");
+    irr.setExploded(0);
+    assert.equal(irr.explodedRig.getAmount(), 0);
+
     irr.setCutaway(true);
     assert.equal(irr.cutawayWallGroup.visible, false);
     irr.setSelectedPart("co60-source-rack");
     disposeObject3DDeep(irr.root);
+
+    const built = buildCobaltIrradiatorScene(new THREE.Scene(), () => engine.initialState.data);
+    assert.equal(typeof built.setExploded, "function");
+    built.setExploded?.(1);
+    disposeObject3DDeep(built.root);
   });
 });

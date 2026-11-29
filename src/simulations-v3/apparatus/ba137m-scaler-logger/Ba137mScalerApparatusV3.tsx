@@ -14,6 +14,7 @@ import {
   type ScalerSampleMode,
 } from "../../physics/ba137m-scaler-engine";
 import { Ba137mScalerFallbackDiagram } from "./Ba137mScalerFallbackDiagram";
+import { Ba137mScalerPovOverlay } from "./Ba137mScalerPovOverlay";
 import { buildBa137mScalerSceneRig, type Ba137mScalerRigHandle } from "./geometry";
 import {
   BA137M_SCALER_CAMERA_PRESETS,
@@ -35,6 +36,7 @@ export function Ba137mScalerApparatusV3({ onProgress }: Ba137mScalerApparatusV3P
   const [uiState, setUiState] = useState(() => initialEngine.initialState);
   const [activeCamera, setActiveCamera] = useState<Ba137mScalerCameraMode>("overview");
   const [cutaway, setCutaway] = useState(false);
+  const [exploded, setExploded] = useState(false);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
 
   const dispatch = useCallback((action: Ba137mScalerAction) => {
@@ -75,6 +77,7 @@ export function Ba137mScalerApparatusV3({ onProgress }: Ba137mScalerApparatusV3P
         rig.updateFromState(simStateRef.current.data, elapsedSec);
       },
       setCutaway: (enabled) => rig.setCutaway(enabled),
+      setExploded: (amount) => rig.setExploded(amount),
       setSelectedPart: (partId) => rig.setSelectedPart(partId),
       disposeExtra: () => {
         rigRef.current = null;
@@ -109,10 +112,14 @@ export function Ba137mScalerApparatusV3({ onProgress }: Ba137mScalerApparatusV3P
         onCameraChange={setActiveCamera}
         cutaway={cutaway}
         onCutawayChange={setCutaway}
+        exploded={exploded}
+        onExplodedChange={setExploded}
         components={BA137M_SCALER_COMPONENTS}
         selectedPartId={selectedPartId}
         onSelectPart={setSelectedPartId}
         buildScene={buildScene}
+        povTitle="Mặt máy đếm xung LED 7 thanh Scaler-Timer"
+        renderPovOverlay={() => <Ba137mScalerPovOverlay data={data} />}
         minHeightPx={420}
         statusBadges={
           <>

@@ -6,6 +6,7 @@ import { ApparatusViewportV3 } from "../../core/webgl-stage";
 import {
   computeHahnFrischChamberResponse,
   computeMultiplicationFactorK,
+  type HahnFrischChamberResponse,
 } from "../../physics/fission-chamber-engine";
 import { FissionChamberFallbackDiagram } from "./FissionChamberFallbackDiagram";
 import {
@@ -20,6 +21,65 @@ import {
   INITIAL_FISSION_CHAMBER_STATE,
   parseFissionChamberState,
 } from "./parts";
+
+function HahnFrischCrtPovOverlay({
+  chamberResponse,
+  kEffective,
+}: {
+  readonly chamberResponse: HahnFrischChamberResponse;
+  readonly kEffective: number;
+}) {
+  const tracePath = chamberResponse.oscilloscopeSamples
+    .map((s, idx) => {
+      const x = 10 + s.xNorm * 216;
+      const y = 118 - (Math.min(120, Math.max(0, s.mv)) / 120) * 86;
+      return `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  const threshY = 118 - (25 / 120) * 86;
+  const moderated = chamberResponse.paraffinThicknessCm >= 0.5;
+
+  return (
+    <svg
+      viewBox="0 0 236 144"
+      role="img"
+      aria-label="Màn hình CRT Dao động ký Hahn–Frisch hiển thị xung mảnh phân hạch so với gợn hạt alpha"
+      style={{ width: "100%", height: "auto", display: "block", background: "#031109", borderRadius: "6px", border: "1px solid #14532d" }}
+    >
+      {/* Phosphor P31 Graticule */}
+      {[34, 62, 90, 118].map((gy) => (
+        <line key={gy} x1={10} y1={gy} x2={226} y2={gy} stroke="rgba(34, 197, 94, 0.16)" strokeWidth={0.8} />
+      ))}
+      {[53, 96, 140, 183].map((gx) => (
+        <line key={gx} x1={gx} y1={24} x2={gx} y2={122} stroke="rgba(34, 197, 94, 0.16)" strokeWidth={0.8} />
+      ))}
+
+      <text x={10} y={16} fill="#86efac" fontSize="8.5" fontFamily="monospace" fontWeight="700">
+        CH1: 20mV/div · 5µs
+      </text>
+      <text x={226} y={16} textAnchor="end" fill="#fde047" fontSize="8.5" fontFamily="monospace" fontWeight="700">
+        σ_f={chamberResponse.effectiveCrossSectionBarn.toFixed(0)}b
+      </text>
+
+      {/* 25 mV Discriminator Threshold */}
+      <line x1={10} y1={threshY} x2={226} y2={threshY} stroke="#f59e0b" strokeWidth={1} strokeDasharray="3 3" />
+      <text x={224} y={threshY - 3} textAnchor="end" fill="#fbbf24" fontSize="7.5">
+        Ngưỡng 25 mV
+      </text>
+
+      {/* Live CRT Trace */}
+      <path d={tracePath} fill="none" stroke="#4ade80" strokeWidth={1.8} />
+
+      <text x={10} y={136} fill={moderated ? "#4ade80" : "#fbbf24"} fontSize="8" fontFamily="monospace" fontWeight="700">
+        {moderated ? "Đỉnh phân hạch ~102 mV" : "Chỉ gợn nền α ~5 mV"}
+      </text>
+      <text x={226} y={136} textAnchor="end" fill="#67e8f9" fontSize="8" fontFamily="monospace">
+        k={kEffective.toFixed(2)}
+      </text>
+    </svg>
+  );
+}
 
 export interface FissionChamberApparatusV3Props {
   readonly onProgress?: (done: boolean) => void;
@@ -37,7 +97,6 @@ export function FissionChamberApparatusV3({ onProgress }: FissionChamberApparatu
   const [liveGeneration, setLiveGeneration] = useState(1);
   const sceneHandlesRef = useRef<FissionChamberSceneHandles | null>(null);
 
-  // Periodic oscilloscope trigger refresh (~2.5 Hz)
   useEffect(() => {
     const id = window.setInterval(() => {
       setSweepTick((n) => (n + 1) % 10000);
@@ -94,6 +153,16 @@ export function FissionChamberApparatusV3({ onProgress }: FissionChamberApparatu
     return built;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const renderPovOverlay = useCallback(
+    () => (
+      <HahnFrischCrtPovOverlay
+        chamberResponse={chamberResponse}
+        kEffective={kInfo.kEffective}
+      />
+    ),
+    [chamberResponse, kInfo.kEffective],
+  );
 
   const updateParaffin = (cm: number) => {
     setState((prev) => ({
@@ -199,7 +268,7 @@ export function FissionChamberApparatusV3({ onProgress }: FissionChamberApparatu
         </span>
       </div>
 
-      {/* 3D WebGL Viewport + Synchronized 2D Fallback */}
+      {/* 3D WebGL Viewport + Synchronized 2D Pedagogical Schematic */}
       <ApparatusViewportV3
         apparatusId="fission-chamber-v3"
         title="Buồng Ion Hóa Phân Hạch Hahn–Frisch & Bó Nhiên Liệu Dây Chuyền"
@@ -213,6 +282,8 @@ export function FissionChamberApparatusV3({ onProgress }: FissionChamberApparatu
         selectedPartId={state.selectedPartId}
         onSelectPart={(pid) => setState((prev) => ({ ...prev, selectedPartId: pid }))}
         buildScene={buildScene}
+        povTitle="Màn hình CRT Dao động ký Hahn–Frisch"
+        renderPovOverlay={renderPovOverlay}
         statusBadges={
           <>
             <span

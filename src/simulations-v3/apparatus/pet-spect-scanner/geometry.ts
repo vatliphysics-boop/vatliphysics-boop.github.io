@@ -1,9 +1,12 @@
 import * as THREE from "three";
 import {
+  createCoaxialCable,
+  createExplodedRigController,
   createInstancedParticlePool,
   createInstrumentChassis,
   createLabMaterialPalette,
   tagPartGroup,
+  type ExplodedRigController,
 } from "../../core/hardware-primitives";
 import type { BuiltV3Scene } from "../../core/webgl-stage";
 import {
@@ -11,6 +14,12 @@ import {
   PET_RING_MODULE_COUNT,
   type PetSpectData,
 } from "../../physics/pet-spect-engine";
+import { PET_SPECT_COMPONENTS } from "./parts";
+import {
+  buildAnatomicalPhantomRig,
+  buildGammaCameraHead,
+  buildHydraulicPatientCouch,
+} from "./pet-subassemblies";
 
 const BORE_CENTER_Y = 1.42;
 const SCENE_RING_RADIUS = 1.38;
@@ -19,11 +28,17 @@ const METER_TO_SCENE = SCENE_RING_RADIUS / PET_BORE_RADIUS_M;
 export interface PetSpectMeshHandles {
   readonly root: THREE.Group;
   readonly cutawayShroudGroup: THREE.Group;
+  readonly gantryGroup: THREE.Group;
+  readonly lysoGroup: THREE.Group;
   readonly lysoModuleMeshes: readonly THREE.Mesh[];
   readonly spectHeadGroup: THREE.Group;
+  readonly spectOppositeHeadGroup: THREE.Group;
+  readonly couchGroup: THREE.Group;
   readonly slidingBedGroup: THREE.Group;
+  readonly explodedRig: ExplodedRigController;
   readonly updateFromState: (state: PetSpectData, dt: number, elapsedSec: number) => void;
   readonly setCutaway: (enabled: boolean) => void;
+  readonly setExploded: (amount: number) => void;
   readonly setSelectedPart: (partId: string | null) => void;
 }
 
@@ -31,80 +46,103 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
   const root = new THREE.Group();
   const palette = createLabMaterialPalette();
   const partGroups = new Map<string, THREE.Object3D>();
+  const partRecord: Record<string, THREE.Object3D> = {};
+
   const registerPart = (id: string, obj: THREE.Object3D) => {
     tagPartGroup(obj, id);
     partGroups.set(id, obj);
+    partRecord[id] = obj;
     root.add(obj);
   };
 
-  // Clinical imaging suite floor slab
-  const floor = new THREE.Mesh(
-    new THREE.BoxGeometry(9.6, 0.22, 6.8),
-    palette.benchTop,
-  );
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.22, 7.0), palette.benchTop);
   floor.position.set(0, -0.11, 0.35);
   root.add(floor);
 
-  // 1. Circular PET-CT Gantry Housing
+  // 1. Curved Medical-White Gantry Housing with Transparent Cutaway Cowling
   const gantryGroup = new THREE.Group();
-  const gantryBase = new THREE.Mesh(
-    new THREE.BoxGeometry(2.6, 0.48, 1.15),
-    palette.leadShield,
+  const gantryPedestal = new THREE.Mesh(
+    new THREE.BoxGeometry(2.85, 0.46, 1.24),
+    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.38, metalness: 0.35 }),
   );
-  gantryBase.position.set(0, 0.24, 0);
-  gantryGroup.add(gantryBase);
+  gantryPedestal.position.set(0, 0.23, -0.05);
+  gantryGroup.add(gantryPedestal);
 
-  const rearRingShape = new THREE.Shape();
-  rearRingShape.absarc(0, 0, 1.82, 0, Math.PI * 2, false);
+  const ringShape = new THREE.Shape();
+  ringShape.absarc(0, 0, 1.88, 0, Math.PI * 2, false);
   const boreHole = new THREE.Path();
-  boreHole.absarc(0, 0, 1.12, 0, Math.PI * 2, true);
-  rearRingShape.holes.push(boreHole);
+  boreHole.absarc(0, 0, 1.1, 0, Math.PI * 2, true);
+  ringShape.holes.push(boreHole);
 
-  const rearGantryGeo = new THREE.ExtrudeGeometry(rearRingShape, {
-    depth: 0.56,
-    bevelEnabled: true,
-    bevelSegments: 2,
-    bevelSize: 0.04,
-    bevelThickness: 0.04,
-    curveSegments: 40,
-  });
-  const gantryHousingMat = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
-    roughness: 0.32,
-    metalness: 0.22,
-  });
-  const rearGantry = new THREE.Mesh(rearGantryGeo, gantryHousingMat);
-  rearGantry.position.set(0, BORE_CENTER_Y, -0.62);
-  gantryGroup.add(rearGantry);
-
-  // Toggleable front gantry cover for cutaway view
-  const cutawayShroudGroup = new THREE.Group();
-  const frontShroudGeo = new THREE.ExtrudeGeometry(rearRingShape, {
-    depth: 0.52,
-    bevelEnabled: true,
-    bevelSegments: 2,
-    bevelSize: 0.04,
-    bevelThickness: 0.04,
-    curveSegments: 40,
-  });
-  const frontShroudMat = new THREE.MeshPhysicalMaterial({
+  const medicalWhiteMat = new THREE.MeshStandardMaterial({
     color: 0xf1f5f9,
-    transparent: true,
-    opacity: 0.88,
-    roughness: 0.25,
+    roughness: 0.26,
+    metalness: 0.14,
   });
-  const frontShroud = new THREE.Mesh(frontShroudGeo, frontShroudMat);
-  frontShroud.position.set(0, BORE_CENTER_Y, 0.08);
+  const rearGantryGeo = new THREE.ExtrudeGeometry(ringShape, {
+    depth: 0.58,
+    bevelEnabled: true,
+    bevelSegments: 3,
+    bevelSize: 0.055,
+    bevelThickness: 0.055,
+    curveSegments: 44,
+  });
+  const rearGantry = new THREE.Mesh(rearGantryGeo, medicalWhiteMat);
+  rearGantry.position.set(0, BORE_CENTER_Y, -0.66);
+  const boreTrim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.11, 0.026, 12, 56),
+    new THREE.MeshStandardMaterial({
+      color: 0x0ea5e9,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.45,
+      roughness: 0.25,
+    }),
+  );
+  boreTrim.position.set(0, BORE_CENTER_Y, -0.04);
+  gantryGroup.add(rearGantry, boreTrim);
+
+  const cutawayShroudGroup = new THREE.Group();
+  const frontShroudGeo = new THREE.ExtrudeGeometry(ringShape, {
+    depth: 0.5,
+    bevelEnabled: true,
+    bevelSegments: 3,
+    bevelSize: 0.055,
+    bevelThickness: 0.055,
+    curveSegments: 44,
+  });
+  const frontShroud = new THREE.Mesh(
+    frontShroudGeo,
+    new THREE.MeshPhysicalMaterial({
+      color: 0xf8fafc,
+      transparent: true,
+      opacity: 0.86,
+      roughness: 0.22,
+    }),
+  );
+  frontShroud.position.set(0, BORE_CENTER_Y, 0.1);
   cutawayShroudGroup.add(frontShroud);
   gantryGroup.add(cutawayShroudGroup);
   registerPart("scanner-gantry", gantryGroup);
 
-  // 2. 28-Module LYSO Scintillation PET Detector Ring
+  // 2. 28-Block LYSO Scintillation Crystal + SiPM Ring
   const lysoGroup = new THREE.Group();
+  const supportRing = new THREE.Mesh(
+    new THREE.TorusGeometry(SCENE_RING_RADIUS + 0.19, 0.045, 12, 56),
+    palette.benchRail,
+  );
+  supportRing.position.set(0, BORE_CENTER_Y, 0);
+  lysoGroup.add(supportRing);
+
   const lysoModuleMeshes: THREE.Mesh[] = [];
   const lysoModuleMats: THREE.MeshStandardMaterial[] = [];
-  const crystalGeo = new THREE.BoxGeometry(0.22, 0.16, 0.42);
-  const pmtGeo = new THREE.BoxGeometry(0.18, 0.14, 0.36);
+  const crystalGeo = new THREE.BoxGeometry(0.21, 0.15, 0.42);
+  const sipmGeo = new THREE.BoxGeometry(0.2, 0.045, 0.39);
+  const asicGeo = new THREE.BoxGeometry(0.18, 0.08, 0.36);
+  const sipmMat = new THREE.MeshStandardMaterial({
+    color: 0x0f766e,
+    roughness: 0.3,
+    metalness: 0.68,
+  });
 
   for (let i = 0; i < PET_RING_MODULE_COUNT; i++) {
     const ang = ((i + 0.5) / PET_RING_MODULE_COUNT) * Math.PI * 2;
@@ -119,16 +157,16 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
     const mat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x0284c7,
-      emissiveIntensity: 0.22,
-      roughness: 0.2,
-      metalness: 0.35,
+      emissiveIntensity: 0.24,
+      roughness: 0.16,
+      metalness: 0.32,
     });
     const crystal = new THREE.Mesh(crystalGeo, mat);
-    modHolder.add(crystal);
-
-    const pmt = new THREE.Mesh(pmtGeo, palette.darkAnodized);
-    pmt.position.y = -0.15;
-    modHolder.add(pmt);
+    const sipmWafer = new THREE.Mesh(sipmGeo, sipmMat);
+    sipmWafer.position.y = -0.1;
+    const asicBoard = new THREE.Mesh(asicGeo, palette.copperCoil);
+    asicBoard.position.y = -0.17;
+    modHolder.add(crystal, sipmWafer, asicBoard);
 
     lysoModuleMeshes.push(crystal);
     lysoModuleMats.push(mat);
@@ -136,119 +174,108 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
   }
   registerPart("lyso-detector-ring", lysoGroup);
 
-  // 3. Rotating SPECT Gamma Camera Head with Multi-Hole Lead Parallel Collimator
+  // 3. Dual-Head Gamma Camera with Honeycomb Parallel-Hole Lead Collimator
   const spectPivotGroup = new THREE.Group();
   spectPivotGroup.position.set(0, BORE_CENTER_Y, 0);
-  const spectHeadGroup = new THREE.Group();
-
-  const detectorCasing = new THREE.Mesh(
-    new THREE.BoxGeometry(0.86, 0.22, 0.56),
-    palette.stainlessSteel,
-  );
-  detectorCasing.position.set(0, 1.02, 0);
-  spectHeadGroup.add(detectorCasing);
-
-  // Multi-hole parallel lead collimator septa bars
-  const collimatorPlate = new THREE.Mesh(
-    new THREE.BoxGeometry(0.82, 0.11, 0.52),
-    palette.leadShield,
-  );
-  collimatorPlate.position.set(0, 0.86, 0);
-  spectHeadGroup.add(collimatorPlate);
-
-  const septumGeo = new THREE.BoxGeometry(0.016, 0.13, 0.5);
-  for (let s = -0.35; s <= 0.351; s += 0.07) {
-    const septum = new THREE.Mesh(septumGeo, palette.darkAnodized);
-    septum.position.set(s, 0.85, 0);
-    spectHeadGroup.add(septum);
-  }
-  spectPivotGroup.add(spectHeadGroup);
+  const spectHeadGroup = buildGammaCameraHead(palette);
+  spectHeadGroup.position.set(0, 0.9, 0);
+  const spectOppositeHeadGroup = buildGammaCameraHead(palette);
+  spectOppositeHeadGroup.rotation.z = Math.PI;
+  spectOppositeHeadGroup.position.set(0, -0.9, 0);
+  spectPivotGroup.add(spectHeadGroup, spectOppositeHeadGroup);
   registerPart("spect-gamma-head", spectPivotGroup);
 
-  // 4. Motorized Carbon-Fiber Sliding Patient Couch
-  const couchGroup = new THREE.Group();
-  const couchPedestal = new THREE.Mesh(
-    new THREE.BoxGeometry(0.68, 0.96, 1.65),
-    palette.stainlessSteel,
-  );
-  couchPedestal.position.set(0, 0.48, 2.05);
-  couchGroup.add(couchPedestal);
-
-  const slidingBedGroup = new THREE.Group();
-  const carbonBed = new THREE.Mesh(
-    new THREE.BoxGeometry(0.66, 0.07, 3.35),
-    palette.darkAnodized,
-  );
-  carbonBed.position.set(0, 1.02, 1.05);
-  slidingBedGroup.add(carbonBed);
-  couchGroup.add(slidingBedGroup);
+  // 4. Hydraulic Scissor-Lift Carbon-Fiber Couch & 5. Anatomical Phantom
+  const { couchGroup, slidingBedGroup } = buildHydraulicPatientCouch(palette);
   registerPart("patient-couch", couchGroup);
-
-  // 5. Neutral Anatomical Phantom & Target Radiotracer Lesion
-  const phantomGroup = new THREE.Group();
-  const phantomMat = new THREE.MeshPhysicalMaterial({
-    color: 0xbae6fd,
-    transparent: true,
-    opacity: 0.34,
-    roughness: 0.18,
-    metalness: 0.02,
-    depthWrite: false,
-  });
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 1.15, 22), phantomMat);
-  torso.rotation.x = Math.PI / 2;
-  torso.scale.set(1.22, 1, 0.82);
-  torso.position.set(0, 1.32, 0.35);
-  phantomGroup.add(torso);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 16), phantomMat);
-  head.position.set(0, 1.34, -0.38);
-  phantomGroup.add(head);
 
   const lesionSceneX = 0.068 * METER_TO_SCENE;
   const lesionSceneY = BORE_CENTER_Y + 0.048 * METER_TO_SCENE;
-  const lesionMat = new THREE.MeshStandardMaterial({
-    color: 0xf97316,
-    emissive: 0xf59e0b,
-    emissiveIntensity: 1.05,
-    roughness: 0.25,
-  });
-  const lesionSphere = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 14), lesionMat);
-  lesionSphere.position.set(lesionSceneX, lesionSceneY, 0);
-  phantomGroup.add(lesionSphere);
+  const {
+    phantomGroup,
+    phantomSlideGroup,
+    lesionMat,
+    annihilationFlash,
+    annihilationFlashMat,
+  } = buildAnatomicalPhantomRig(lesionSceneX, lesionSceneY);
   registerPart("anatomical-phantom", phantomGroup);
 
-  // 6. Fast Coincidence Timing Unit & 7. Radiologist Workstation
-  const coincRack = createInstrumentChassis(0.92, 1.28, 0.78, 0x082f49);
+  // 6-7. Fast Coincidence Timing Unit & Radiologist Workstation + Coaxial Harnesses
+  const coincGroup = new THREE.Group();
+  const coincRack = createInstrumentChassis(0.95, 1.3, 0.8, 0x082f49);
   coincRack.position.set(2.38, 0, -0.45);
   coincRack.rotation.y = -0.35;
-  registerPart("coincidence-electronics", coincRack);
+  coincGroup.add(
+    coincRack,
+    createCoaxialCable(
+      [
+        [1.42, 0.42, -0.35],
+        [1.88, 0.16, -0.42],
+        [2.12, 0.48, -0.45],
+      ],
+      0.026,
+      0x0f172a,
+    ),
+    createCoaxialCable(
+      [
+        [1.38, 0.62, -0.25],
+        [1.85, 0.24, -0.3],
+        [2.12, 0.66, -0.38],
+      ],
+      0.024,
+      0x0284c7,
+    ),
+  );
+  registerPart("coincidence-electronics", coincGroup);
 
-  const workstation = createInstrumentChassis(1.52, 1.06, 0.88, 0x064e3b);
+  const workstationGroup = new THREE.Group();
+  const workstation = createInstrumentChassis(1.54, 1.06, 0.88, 0x064e3b);
   workstation.position.set(-2.25, 0, 1.75);
   workstation.rotation.y = 0.42;
-  registerPart("radiologist-workstation", workstation);
+  workstationGroup.add(
+    workstation,
+    createCoaxialCable(
+      [
+        [-1.62, 0.35, 1.58],
+        [-0.85, 0.08, 1.15],
+        [-0.38, 0.25, 0.38],
+      ],
+      0.025,
+      0x1e293b,
+    ),
+  );
+  registerPart("radiologist-workstation", workstationGroup);
 
-  // Dynamic 3D Lines of Response (LOR) / SPECT Rays
+  let explodedAmount = 0;
+  const explodedRig = createExplodedRigController(root, partRecord, PET_SPECT_COMPONENTS);
+  const setExploded = (amount: number) => {
+    explodedAmount = Math.max(0, Math.min(1, Number.isFinite(amount) ? amount : 0));
+    explodedRig.setExploded(explodedAmount);
+    spectHeadGroup.position.y = 0.9 + 0.36 * explodedAmount;
+    spectOppositeHeadGroup.position.y = -0.9 - 0.36 * explodedAmount;
+    if (explodedAmount > 0.05) {
+      spectPivotGroup.visible = true;
+    }
+  };
+
   const maxSegments = 20;
   const linePositions = new Float32Array(maxSegments * 2 * 3);
   const lineColors = new Float32Array(maxSegments * 2 * 3);
   const lineGeo = new THREE.BufferGeometry();
   lineGeo.setAttribute("position", new THREE.BufferAttribute(linePositions, 3));
   lineGeo.setAttribute("color", new THREE.BufferAttribute(lineColors, 3));
-  const lineMat = new THREE.LineBasicMaterial({
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.88,
-  });
-  const rayLines = new THREE.LineSegments(lineGeo, lineMat);
+  const rayLines = new THREE.LineSegments(
+    lineGeo,
+    new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88 }),
+  );
   rayLines.frustumCulled = false;
   root.add(rayLines);
 
-  // 60 FPS InstancedMesh photon / beta / alpha particle pool
-  const particlePool = createInstancedParticlePool(56, 0.036, 0xfacc15, 8);
+  const particlePool = createInstancedParticlePool(64, 0.038, 0xfacc15, 8);
   root.add(particlePool.mesh);
 
   const goldCol = new THREE.Color(0xfacc15);
+  const flashWhiteCol = new THREE.Color(0xfef9c3);
   const greenCol = new THREE.Color(0x4ade80);
   const orangeCol = new THREE.Color(0xf97316);
   const cyanCol = new THREE.Color(0x38bdf8);
@@ -256,9 +283,13 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
   const updateFromState = (state: PetSpectData, _dt: number, elapsedSec: number) => {
     const zShift = (state.couchOffsetMm / 260) * 1.05;
     slidingBedGroup.position.z = zShift;
-    phantomGroup.position.z = zShift;
+    phantomSlideGroup.position.z = zShift;
 
-    // Highlight active LYSO coincidence modules
+    const pulse = 0.5 + 0.5 * Math.sin(elapsedSec * 14);
+    annihilationFlash.visible = state.mode === "pet_coincidence";
+    annihilationFlash.scale.setScalar(0.85 + 0.45 * pulse);
+    annihilationFlashMat.opacity = 0.28 + 0.48 * pulse;
+
     for (let i = 0; i < lysoModuleMats.length; i++) {
       const isHit =
         state.mode === "pet_coincidence" &&
@@ -266,18 +297,14 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
         (state.activeModules[0] === i || state.activeModules[1] === i);
       lysoModuleMats[i].color.setHex(isHit ? 0xfef08a : 0x38bdf8);
       lysoModuleMats[i].emissive.setHex(isHit ? 0xf59e0b : 0x0284c7);
-      lysoModuleMats[i].emissiveIntensity = isHit ? 1.35 : 0.2;
+      lysoModuleMats[i].emissiveIntensity = isHit ? 1.45 : 0.22;
     }
 
-    // SPECT gamma camera rotation
-    spectPivotGroup.visible = state.mode === "spect_collimator";
+    spectPivotGroup.visible = state.mode === "spect_collimator" || explodedAmount > 0.05;
     if (state.mode === "spect_collimator") {
-      // At gantryAngleDeg = 90 deg, camera sits at +Y; general angle rad -> Z rotation = rad - PI/2
-      const camRad = (state.gantryAngleDeg * Math.PI) / 180;
-      spectPivotGroup.rotation.z = camRad - Math.PI / 2;
+      spectPivotGroup.rotation.z = (state.gantryAngleDeg * Math.PI) / 180 - Math.PI / 2;
     }
 
-    // Populate 3D LORs / SPECT rays & flying particle pairs
     linePositions.fill(0);
     lineColors.fill(0);
 
@@ -294,10 +321,8 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
         const base = segCount * 6;
         linePositions[base] = ax;
         linePositions[base + 1] = ay;
-        linePositions[base + 2] = 0;
         linePositions[base + 3] = bx;
         linePositions[base + 4] = by;
-        linePositions[base + 5] = 0;
 
         const fade = Math.max(0.25, 1 - i * 0.065);
         lineColors[base] = 0.22 * fade;
@@ -308,9 +333,8 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
         lineColors[base + 5] = 0.2 * fade;
         segCount += 1;
 
-        // Back-to-back 180 deg 511 keV photon pairs flying outward from annihilation vertex
-        if (pIdx + 1 < particlePool.capacity) {
-          const prog = (elapsedSec * 2.8 + i * 0.19) % 1;
+        if (pIdx + 3 < particlePool.capacity) {
+          const prog = (elapsedSec * 2.9 + i * 0.19) % 1;
           const sx = ev.sourceXY[0] * METER_TO_SCENE;
           const sy = BORE_CENTER_Y + ev.sourceXY[1] * METER_TO_SCENE;
           particlePool.setParticle(
@@ -329,6 +353,13 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
             1.05,
             goldCol,
           );
+          if (i < 2) {
+            const hitScale = 1.35 * (1 - Math.abs(prog - 0.92) * 2.5);
+            if (hitScale > 0.3) {
+              particlePool.setParticle(pIdx++, ax, ay, 0, hitScale, flashWhiteCol);
+              particlePool.setParticle(pIdx++, bx, by, 0, hitScale, flashWhiteCol);
+            }
+          }
         }
       }
       lineGeo.setDrawRange(0, segCount * 2);
@@ -347,10 +378,8 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
         const base = segCount * 6;
         linePositions[base] = ox;
         linePositions[base + 1] = oy;
-        linePositions[base + 2] = 0;
         linePositions[base + 3] = ex;
         linePositions[base + 4] = ey;
-        linePositions[base + 5] = 0;
 
         const col = r.accepted ? greenCol : orangeCol;
         lineColors[base] = col.r;
@@ -377,7 +406,6 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
       particlePool.hideFrom(pIdx);
       particlePool.commit(pIdx);
     } else {
-      // Mode 3: Short-range localized beta- (I-131) or ultra-short alpha (Ra-223) tracks inside tumor!
       lineGeo.setDrawRange(0, 0);
       const maxRangeScene = state.isotopeId === "Ra223" ? 0.048 : 0.092;
       const trackCol = state.isotopeId === "Ra223" ? goldCol : cyanCol;
@@ -386,10 +414,14 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
         const a1 = i * 2.399 + elapsedSec * 3.5;
         const a2 = i * 1.17 + elapsedSec * 2.1;
         const rad = maxRangeScene * ((elapsedSec * 1.8 + i * 0.11) % 1);
-        const px = lesionSceneX + Math.cos(a1) * Math.sin(a2) * rad;
-        const py = lesionSceneY + Math.sin(a1) * Math.sin(a2) * rad;
-        const pz = zShift + Math.cos(a2) * rad;
-        particlePool.setParticle(i, px, py, pz, state.isotopeId === "Ra223" ? 1.2 : 0.85, trackCol);
+        particlePool.setParticle(
+          i,
+          lesionSceneX + phantomGroup.position.x + Math.cos(a1) * Math.sin(a2) * rad,
+          lesionSceneY + phantomGroup.position.y + Math.sin(a1) * Math.sin(a2) * rad,
+          zShift + phantomGroup.position.z + Math.cos(a2) * rad,
+          state.isotopeId === "Ra223" ? 1.2 : 0.85,
+          trackCol,
+        );
       }
       particlePool.hideFrom(count);
       particlePool.commit(count);
@@ -419,11 +451,17 @@ export function createPetSpectMeshes(): PetSpectMeshHandles {
   return {
     root,
     cutawayShroudGroup,
+    gantryGroup,
+    lysoGroup,
     lysoModuleMeshes,
     spectHeadGroup,
+    spectOppositeHeadGroup,
+    couchGroup,
     slidingBedGroup,
+    explodedRig,
     updateFromState,
     setCutaway,
+    setExploded,
     setSelectedPart,
   };
 }
@@ -439,6 +477,7 @@ export function buildPetSpectScene(
       handles.updateFromState(getLiveState(), dt, elapsedSec);
     },
     setCutaway: handles.setCutaway,
+    setExploded: handles.setExploded,
     setSelectedPart: handles.setSelectedPart,
   };
 }

@@ -1,7 +1,18 @@
 /**
- * Core types & deterministic numerical utilities for apparatus-first 3D simulations (V3)
+ * Core types & deterministic numerical utilities for apparatus-first 3D & 2D Dual-Modality simulations (V3)
  * Pure TypeScript contracts — no Three.js, no React
  */
+
+/** Dual-Modality Lab view modes: 3D Apparatus, 2D Pedagogical Schematic, or Split Side-by-Side */
+export type ApparatusViewModality = "3d" | "2d" | "split";
+
+export function normalizeViewModality(raw?: string | null): ApparatusViewModality {
+  if (!raw) return "3d";
+  const v = raw.trim().toLowerCase();
+  if (v === "2d" || v === "schematic" || v === "so-do") return "2d";
+  if (v === "split" || v === "both" || v === "song-song") return "split";
+  return "3d";
+}
 
 /** Camera preset modes for apparatus viewing */
 export type CameraMode =
@@ -27,9 +38,11 @@ export interface ApparatusCameraSpec<M extends string = string> {
   readonly fov?: number;
   /** Automatically enable cutaway shell visibility when entering this camera preset */
   readonly autoCutaway?: boolean;
+  /** Automatically enable exploded assembly separation when entering this camera preset */
+  readonly autoExploded?: boolean;
 }
 
-/** Apparatus component with localized names */
+/** Apparatus component & Rutherford-V3 part specification */
 export interface ApparatusComponent {
   readonly id: string;
   readonly nameVi: string;
@@ -44,7 +57,25 @@ export interface ApparatusComponent {
     | "structure"
     | "measurement"
     | "control";
+  /** Short symbol badge for 3D callout pin, e.g. "R", "(1)", "S₁", "B₀" */
+  readonly pinCode?: string;
+  /** Short callout label displayed on 3D projected pin */
+  readonly pinLabel?: string;
+  /** CSS hex color for 3D pin border & dot (avoid purple on dark!) */
+  readonly pinAccent?: string;
+  /** Base 3D world/root coordinate [x, y, z] for projected pin & camera fly-to */
+  readonly anchor3D?: readonly [number, number, number];
+  /** Translation vector [dx, dy, dz] applied when Exploded View = 1.0 */
+  readonly explodedOffset?: readonly [number, number, number];
+  /** Relative camera offset [dx, dy, dz] from anchor3D during close-up part inspection */
+  readonly inspectCameraOffset?: readonly [number, number, number];
+  /** Real-world engineering material & fabrication description */
+  readonly materialVi?: string;
+  /** Pedagogical counterfactual: what happens if this component is removed or fails? */
+  readonly whatIfRemovedVi?: string;
 }
+
+export type ApparatusPartSpec = ApparatusComponent;
 
 /** Registry of all apparatus components */
 export interface ComponentRegistry {
@@ -97,7 +128,7 @@ export interface ScientificSource {
   readonly citation?: string;
 }
 
-/** Bounded control parameter specification (migrated cleanly from v2) */
+/** Bounded control parameter specification */
 export interface ParameterSpec {
   readonly min: number;
   readonly max: number;
@@ -159,7 +190,6 @@ export function createSeededRng(seed: number): SeededRng {
   const poisson = (meanLambda: number): number => {
     if (!Number.isFinite(meanLambda) || meanLambda <= 0) return 0;
     if (meanLambda > 45) {
-      // Normal approximation with continuity correction for high count rates
       return Math.max(0, Math.round(gaussian(meanLambda, Math.sqrt(meanLambda))));
     }
     const limit = Math.exp(-meanLambda);

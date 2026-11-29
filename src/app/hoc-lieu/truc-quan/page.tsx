@@ -12,6 +12,7 @@ function VisualLearningContent() {
   const initialTeacherMode = sp.get("che-do") === "giao-vien";
   const pha = sp.get("pha") ?? undefined;
   const muc = sp.get("muc") ?? undefined;
+  const view = sp.get("view") ?? undefined;
 
   return (
     <PortalShell
@@ -32,6 +33,7 @@ function VisualLearningContent() {
         initialTeacherMode={initialTeacherMode}
         initialPhase={pha}
         initialSection={muc}
+        initialView={view}
       />
     </PortalShell>
   );

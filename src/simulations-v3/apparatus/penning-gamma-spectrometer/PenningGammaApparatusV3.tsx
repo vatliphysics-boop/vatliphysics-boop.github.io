@@ -9,6 +9,8 @@ import {
   PENNING_MP_U,
   measurePenningIon,
   simulateDeuteronCaptureGammaSpectrum,
+  type DeuteronGammaSpectrumResult,
+  type PenningMeasurementResult,
   type PenningNuclideId,
 } from "../../physics/penning-gamma-engine";
 import { buildPenningGammaScene, type PenningGammaSceneHandles } from "./geometry";
@@ -24,6 +26,64 @@ import {
   PENNING_GAMMA_STORAGE_KEY,
   parsePenningGammaState,
 } from "./parts";
+
+function PenningCyclotronGammaPov({
+  penningResult,
+  gammaSpectrum,
+}: {
+  readonly penningResult: PenningMeasurementResult;
+  readonly gammaSpectrum: DeuteronGammaSpectrumResult;
+}) {
+  const roiBins = gammaSpectrum.bins.slice(92, 124);
+  const maxCounts = Math.max(10, ...roiBins.map((b) => b.counts));
+  const gammaPath = roiBins
+    .map((b, idx) => {
+      const x = 14 + (idx / Math.max(1, roiBins.length - 1)) * 208;
+      const y = 132 - (b.counts / maxCounts) * 44;
+      return `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <svg
+      viewBox="0 0 236 146"
+      role="img"
+      aria-label="Cửa sổ đo cộng hưởng Cyclotron và phổ đỉnh gamma 2,224 MeV"
+      style={{ width: "100%", height: "auto", display: "block", background: "#050b16", borderRadius: "6px" }}
+    >
+      {/* Upper Half: Cyclotron Resonance Peak */}
+      <rect x={6} y={6} width={224} height={64} rx={5} fill="#091526" stroke="#1e3a5f" />
+      <text x={12} y={19} fill="#67e8f9" fontSize="8.5" fontWeight="700">
+        FT-ICR · {penningResult.nuclide.ionLabel} ({penningResult.magneticFieldT.toFixed(1)} T)
+      </text>
+      <text x={224} y={19} textAnchor="end" fill="#4ade80" fontSize="8.5" fontFamily="monospace" fontWeight="700">
+        {penningResult.measuredCyclotronFreqMHz.toFixed(3)} MHz
+      </text>
+      <path
+        d="M 14 60 L 82 60 Q 108 59 114 48 L 118 24 L 122 48 Q 128 59 154 60 L 222 60"
+        fill="none"
+        stroke="#38bdf8"
+        strokeWidth={1.8}
+      />
+      <text x={118} y={67} textAnchor="middle" fill="#cbd5e1" fontSize="8" fontFamily="monospace">
+        ω_c = qB/m → Δm = {penningResult.massDefectU.toFixed(5)} u
+      </text>
+
+      {/* Lower Half: 2.224 MeV HPGe Gamma Photopeak */}
+      <rect x={6} y={76} width={224} height={64} rx={5} fill="#081612" stroke="#14532d" />
+      <text x={12} y={89} fill="#fde047" fontSize="8.5" fontWeight="700">
+        HPGe · ¹H(n,γ)²H
+      </text>
+      <text x={224} y={89} textAnchor="end" fill="#fbbf24" fontSize="8.5" fontFamily="monospace" fontWeight="700">
+        E_γ={gammaSpectrum.photopeakEnergyMeV.toFixed(3)} MeV
+      </text>
+      <path d={gammaPath} fill="none" stroke="#4ade80" strokeWidth={1.6} />
+      <text x={118} y={138} textAnchor="middle" fill="#94a3b8" fontSize="8" fontFamily="monospace">
+        Bờ Compton 1,995 MeV · Đỉnh 2,2246 MeV
+      </text>
+    </svg>
+  );
+}
 
 export interface PenningGammaApparatusV3Props {
   readonly onProgress?: (done: boolean) => void;
@@ -92,16 +152,24 @@ export function PenningGammaApparatusV3({ onProgress }: PenningGammaApparatusV3P
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const selectNuclide = (id: PenningNuclideId) => {
-    setState((prev) => ({
-      ...prev,
-      stationMode: "penning_trap",
-      selectedNuclideId: id,
-      measuredNuclides: prev.measuredNuclides.includes(id)
-        ? prev.measuredNuclides
-        : [...prev.measuredNuclides, id],
-    }));
-  };
+  const selectNuclide = useCallback(
+    (id: PenningNuclideId) => {
+      setState((prev) => ({
+        ...prev,
+        stationMode: "penning_trap",
+        selectedNuclideId: id,
+        measuredNuclides: prev.measuredNuclides.includes(id)
+          ? prev.measuredNuclides
+          : [...prev.measuredNuclides, id],
+      }));
+    },
+    [setState],
+  );
+
+  const renderPovOverlay = useCallback(
+    () => <PenningCyclotronGammaPov penningResult={penningResult} gammaSpectrum={gammaSpectrum} />,
+    [penningResult, gammaSpectrum],
+  );
 
   return (
     <div
@@ -187,7 +255,7 @@ export function PenningGammaApparatusV3({ onProgress }: PenningGammaApparatusV3P
         </span>
       </div>
 
-      {/* 3D WebGL Viewport + Synchronized 2D Fallback */}
+      {/* 3D WebGL Viewport + Synchronized 2D Pedagogical Schematic */}
       <ApparatusViewportV3
         apparatusId="penning-gamma-v3"
         title="Hệ Đo Độ Hụt Khối Bẫy Penning & Phổ Kế Gamma Bắt Neutron"
@@ -201,6 +269,8 @@ export function PenningGammaApparatusV3({ onProgress }: PenningGammaApparatusV3P
         selectedPartId={state.selectedPartId}
         onSelectPart={(pid) => setState((prev) => ({ ...prev, selectedPartId: pid }))}
         buildScene={buildScene}
+        povTitle="Cộng hưởng Cyclotron ω_c & Đỉnh γ 2,224 MeV"
+        renderPovOverlay={renderPovOverlay}
         statusBadges={
           <>
             <span
@@ -226,7 +296,7 @@ export function PenningGammaApparatusV3({ onProgress }: PenningGammaApparatusV3P
                 color: "#bbf7d0",
               }}
             >
-              f_c = <strong>{penningResult.measuredCyclotronFreqMHz.toFixed(5)} MHz</strong> · E_lkr ={" "}
+              f_c = <strong>{penningResult.measuredCyclotronFreqMHz.toFixed(5)} MHz</strong> · W_lk/A ={" "}
               <strong>{penningResult.bindingEnergyPerNucleonMeV.toFixed(3)} MeV/nucl</strong>
             </span>
           </>
@@ -238,6 +308,7 @@ export function PenningGammaApparatusV3({ onProgress }: PenningGammaApparatusV3P
             selectedPartId={state.selectedPartId}
             onSelectPart={(pid) => setState((prev) => ({ ...prev, selectedPartId: pid }))}
             penningResult={penningResult}
+            onSelectNuclide={selectNuclide}
           />
         }
       />

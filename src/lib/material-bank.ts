@@ -2,6 +2,10 @@ import questionImages from "@/data/question-images.json";
 import { SUPPLEMENTARY_NUCLEAR_MATERIALS } from "./nuclear-learning-content";
 import { EXTENDED_NUCLEAR_MATERIALS } from "./extended-nuclear-materials";
 import { NUCLEAR_LAB_LESSONS, NUCLEAR_VIDEO_METADATA, nuclearLabUrl, nuclearVideoUrl } from "./nuclear-lab-lessons";
+import {
+  V3_APPARATUS_STATION_CATALOG,
+  buildStationStudioUrl,
+} from "@/simulations-v3/core/ApparatusRegistry";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type MaterialType =
@@ -39,6 +43,8 @@ export type MaterialItem = {
     language?: string;
     verifiedAt?: string;
     activityKey?: string;     // Key used in FixedPhysicsActivityRenderer
+    simulationModality?: "3d" | "2d";
+    stationId?: string;
     durationMinutes?: number;
     fileSizeBytes?: number;
     mimeType?: string;
@@ -447,6 +453,49 @@ export const CANONICAL_SYSTEM_MATERIALS: MaterialItem[] = [
     is_system: true,
     created_at: "2026-09-28T00:00:00Z",
   },
+  ...V3_APPARATUS_STATION_CATALOG.flatMap((station): MaterialItem[] => {
+    const primaryActivityKey = station.activityKeys[0];
+    return [
+      {
+        id: `v3-apparatus-3d-${station.stationId}`,
+        title: `[Thiết bị 3D] ${station.titleVi}`,
+        description: station.description3dVi,
+        material_type: "simulation",
+        category: "nuclear_physics",
+        lesson_tag: station.lessonCode,
+        content_url: buildStationStudioUrl(station, "3d"),
+        metadata: {
+          simulationModality: "3d",
+          stationId: station.stationId,
+          ...(primaryActivityKey ? { activityKey: primaryActivityKey } : {}),
+          recommendedPhase: "in_class",
+          sourceBook: station.sourceBook,
+        },
+        is_published: true,
+        is_system: true,
+        created_at: "2026-11-28T00:00:00Z",
+      },
+      {
+        id: `v3-schematic-2d-${station.stationId}`,
+        title: `[Sơ đồ 2D] ${station.title2dVi}`,
+        description: station.description2dVi,
+        material_type: "simulation",
+        category: "nuclear_physics",
+        lesson_tag: station.lessonCode,
+        content_url: buildStationStudioUrl(station, "2d"),
+        metadata: {
+          simulationModality: "2d",
+          stationId: station.stationId,
+          ...(primaryActivityKey ? { activityKey: primaryActivityKey } : {}),
+          recommendedPhase: "in_class",
+          sourceBook: station.sourceBook,
+        },
+        is_published: true,
+        is_system: true,
+        created_at: "2026-11-28T00:00:00Z",
+      },
+    ];
+  }),
 ];
 
 // Helper to query materials from both DB (custom materials) and canonical catalog
