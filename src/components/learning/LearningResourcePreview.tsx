@@ -19,6 +19,7 @@ import { InteractiveInfographic } from "./InteractiveInfographic";
 import { YouTubeLearningVideo } from "./YouTubeLearningVideo";
 import { NucleusExplorer } from "./NucleusExplorer";
 import { NuclearLessonVideo } from "./NuclearLessonVideo";
+import { B23StandaloneVideoChoice } from "./chapter4/b23/B23StandaloneVideoChoice";
 import { NUCLEAR_LAB_LESSONS, nuclearLabUrl, nuclearVideoUrl } from "@/lib/nuclear-lab-lessons";
 import { youtubeId } from "@/lib/visual-learning";
 import {
@@ -95,6 +96,10 @@ export function LearningResourcePreview({
     (infographicUrlMatch ? "infographic" : undefined);
   const guideCode = material.metadata?.guideId ?? (guideUrlMatch ? guideUrlMatch[2].toUpperCase() : inferredLessonTag);
 
+  if (url === "/hoc-lieu/truc-quan?bai=B23#b23-video-player") {
+    return <B23StandaloneVideoChoice defaultTab="anim2d" />;
+  }
+
   const modelLesson = material.material_type === "simulation"
     ? NUCLEAR_LAB_LESSONS.find((lesson) => nuclearLabUrl(lesson.code, "mo-hinh") === url)
     : undefined;
@@ -102,7 +107,12 @@ export function LearningResourcePreview({
   const videoLesson = material.material_type === "lecture_video"
     ? NUCLEAR_LAB_LESSONS.find((lesson) => nuclearVideoUrl(lesson.code) === url)
     : undefined;
-  if (videoLesson) return <NuclearLessonVideo key={videoLesson.code} lesson={videoLesson} />;
+  if (videoLesson) {
+    if (videoLesson.code === "B23") {
+      return <B23StandaloneVideoChoice defaultTab="webmp4" />;
+    }
+    return <NuclearLessonVideo key={videoLesson.code} lesson={videoLesson} />;
+  }
 
   if (workspace === "infographic" && inferredLessonTag) return <InteractiveInfographic key={inferredLessonTag} code={inferredLessonTag} />;
   if (workspace === "assessment" && material.metadata?.examId) return <NuclearExamWorkspace key={material.metadata.examId} examId={material.metadata.examId} />;

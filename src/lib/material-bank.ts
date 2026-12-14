@@ -85,23 +85,54 @@ export const CANONICAL_SYSTEM_MATERIALS: MaterialItem[] = [
       is_system: true,
       created_at: "2026-11-05T00:00:00Z",
     };
-    return [{
-      ...common,
-      id: `system-nuclear-video-${lesson.code.toLowerCase()}`,
-      title: `Video ${lesson.code} · ${lesson.title}`,
-      description: lesson.videoTask,
-      material_type: "lecture_video",
-      content_url: nuclearVideoUrl(lesson.code),
-      metadata: { language: "vi", recommendedPhase: "before_class", mimeType: "video/mp4", durationMinutes: Math.round(NUCLEAR_VIDEO_METADATA[lesson.code].durationSeconds / 60 * 100) / 100 },
-    }, {
-      ...common,
-      id: `system-nucleus-model-${lesson.code.toLowerCase()}`,
-      title: `Mô hình 3D ${lesson.code} · ${lesson.isotopeLabel}`,
-      description: lesson.observation,
-      material_type: "simulation",
-      content_url: nuclearLabUrl(lesson.code, "mo-hinh"),
-      metadata: { workspace: "nucleus", recommendedPhase: "in_class" },
-    }];
+    const items: MaterialItem[] = [];
+    if (lesson.code === "B23") {
+      items.push({
+        ...common,
+        id: "system-b23-2d-animated-video",
+        title: "Video 1 (Phim hoạt hình 2D · 7′40″) B23 · Hiện tượng phóng xạ (có 4 câu hỏi nhúng)",
+        description:
+          "Phim hoạt hình khoa học 2D gồm 5 chương (Becquerel – Curie, tính tự phát & ngẫu nhiên, tách tia α/β/γ, chu kì bán rã T, H = λN & an toàn bức xạ) tự động dừng tại 4 câu hỏi nhúng theo Bảng 3.",
+        material_type: "lecture_video",
+        content_url: "/hoc-lieu/truc-quan?bai=B23#b23-video-player",
+        metadata: {
+          language: "vi",
+          recommendedPhase: "before_class",
+          durationMinutes: 7.67,
+          sourceBook: "Bảng 3 — Kịch bản học liệu số Bài 23 (SGK Vật lí 12 KNTT tr. 104–110)",
+        },
+      });
+    }
+    items.push(
+      {
+        ...common,
+        id: `system-nuclear-video-${lesson.code.toLowerCase()}`,
+        title:
+          lesson.code === "B23"
+            ? "Video 2 (Thuyết minh sẵn có · MP4) B23 · Hiện tượng phóng xạ (có 4 câu hỏi nhúng)"
+            : `Video ${lesson.code} · ${lesson.title}`,
+        description: lesson.videoTask,
+        material_type: "lecture_video",
+        content_url: nuclearVideoUrl(lesson.code),
+        metadata: {
+          language: "vi",
+          recommendedPhase: "before_class",
+          mimeType: "video/mp4",
+          durationMinutes:
+            Math.round((NUCLEAR_VIDEO_METADATA[lesson.code].durationSeconds / 60) * 100) / 100,
+        },
+      },
+      {
+        ...common,
+        id: `system-nucleus-model-${lesson.code.toLowerCase()}`,
+        title: `Mô hình 3D ${lesson.code} · ${lesson.isotopeLabel}`,
+        description: lesson.observation,
+        material_type: "simulation",
+        content_url: nuclearLabUrl(lesson.code, "mo-hinh"),
+        metadata: { workspace: "nucleus", recommendedPhase: "in_class" },
+      },
+    );
+    return items;
   }),
   ...questionImages.map((image): MaterialItem => ({ id: `system-question-image-${image.id}`, title: `Hình câu hỏi: ${image.title}`, description: image.description, material_type: "image", category: "nuclear_physics", lesson_tag: image.lesson, content_url: image.url, metadata: { author: image.source, recommendedPhase: "in_class" }, is_published: true, is_system: true, created_at: "2026-10-05T00:00:00Z" })),
   ...EXTENDED_NUCLEAR_MATERIALS,

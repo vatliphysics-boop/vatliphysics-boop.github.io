@@ -120,9 +120,9 @@ describe("Material Query Service", () => {
   });
 
   describe("Material counts", () => {
-    test("canonical materials count is accurate (100 base + 36 Dual-Modality V3)", () => {
+    test("canonical materials count is accurate (101 base + 36 Dual-Modality V3)", () => {
       const count = CANONICAL_SYSTEM_MATERIALS.length;
-      assert.strictEqual(count, 136, "Should have 136 canonical materials");
+      assert.strictEqual(count, 137, "Should have 137 canonical materials");
 
       const sim3d = filterCanonicalMaterials(
         CANONICAL_SYSTEM_MATERIALS,

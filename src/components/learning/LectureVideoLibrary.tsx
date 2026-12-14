@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { NuclearLessonVideo } from "@/components/learning/NuclearLessonVideo";
+import { B23StandaloneVideoChoice } from "@/components/learning/chapter4/b23/B23StandaloneVideoChoice";
 import { LatexMath } from "@/components/learning/LatexMath";
 import { NUCLEAR_LAB_LESSONS, type NuclearLabLesson } from "@/lib/nuclear-lab-lessons";
 
@@ -67,7 +68,7 @@ const LESSON_FORMULA_GUIDES: Record<
 };
 
 export function LectureVideoLibrary() {
-  const [selectedCode, setSelectedCode] = useState<LessonCode>("B21");
+  const [selectedCode, setSelectedCode] = useState<LessonCode>("B23");
   const [notesByLesson, setNotesByLesson] = useState<Record<LessonCode, LessonNote>>({
     B21: { formulas: "", question: "" },
     B22: { formulas: "", question: "" },
@@ -76,6 +77,16 @@ export function LectureVideoLibrary() {
     B25: { formulas: "", question: "" },
   });
   const [downloadedNotice, setDownloadedNotice] = useState<string>("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const bai = new URLSearchParams(window.location.search).get("bai")?.toUpperCase();
+    if (bai === "B21" || bai === "B22" || bai === "B23" || bai === "B24" || bai === "B25") {
+      const raf = window.requestAnimationFrame(() => setSelectedCode(bai));
+      return () => window.cancelAnimationFrame(raf);
+    }
+    return undefined;
+  }, []);
 
   const activeLesson =
     NUCLEAR_LAB_LESSONS.find((lesson) => lesson.code === selectedCode) ??
@@ -220,6 +231,11 @@ export function LectureVideoLibrary() {
                 <div style={{ fontSize: "13.5px", fontWeight: 600, lineHeight: 1.35 }}>
                   {lesson.title}
                 </div>
+                {lesson.code === "B23" && (
+                  <div style={{ fontSize: "11.5px", fontWeight: 700, color: "#0369a1", marginTop: "4px" }}>
+                    🎬 Có Phim hoạt hình 2D + Video MP4
+                  </div>
+                )}
               </button>
             );
           })}
@@ -246,7 +262,11 @@ export function LectureVideoLibrary() {
             </p>
           </div>
 
-          <NuclearLessonVideo key={activeLesson.code} lesson={activeLesson} />
+          {activeLesson.code === "B23" ? (
+            <B23StandaloneVideoChoice />
+          ) : (
+            <NuclearLessonVideo key={activeLesson.code} lesson={activeLesson} />
+          )}
 
           <div
             style={{

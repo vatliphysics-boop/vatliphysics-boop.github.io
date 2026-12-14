@@ -584,160 +584,165 @@ export const CHAPTER4_LESSONS: readonly Chapter4LessonSpec[] = [
         id: "b23-cloud-geiger",
         kind: "b23_cloud_geiger",
         phase: "before",
-        title: "Bộ đếm Geiger–Müller 3D (Hình 23.2), Bảng 23.1 và tính ngẫu nhiên của phóng xạ",
-        shortTocTitle: "Bộ đếm Geiger 3D & Bảng 23.1",
-        sgkPages: "tr. 104–105",
-        minutes: 12,
+        title:
+          "Trước giờ học (25–30 phút): Video có câu hỏi nhúng (2 lựa chọn), Alpha/Beta Decay, Ống đếm Geiger 3D/2D & Quiz 6 câu",
+        shortTocTitle: "Trước giờ (25–30′): Video nhúng, Alpha/Beta & Quiz 6 câu",
+        sgkPages: "tr. 104–108",
+        minutes: 28,
         phenomenonPrompt:
-          "Lần theo đường đi tín hiệu trên bộ đếm Geiger–Müller 3D (Hình 23.2), thực hiện các lượt đo cửa sổ 5 giây liên tiếp và đối chiếu với dãy 1, 3, 2, 0, 3, 1 của Bảng 23.1 SGK.",
+          "Khóa dự đoán ban đầu; chọn xem Phim hoạt hình 2D 7′40″ hoặc Video thuyết minh sẵn trong web (tự dừng ở 4 câu hỏi nhúng); dự đoán hạt nhân con trên Alpha/Beta Decay 2D, đo ống đếm Geiger–Müller 3D/2D, ghi Checkpoint và hoàn thành Quiz 6 câu.",
         evidencePrompt:
-          "Khóa dự đoán ban đầu kèm lí do, thực hiện và lưu tối thiểu 2 lượt đo 5 giây trên bộ đếm Geiger–Müller 3D (kể cả lượt 0 xung nếu có) để rút ra tính ngẫu nhiên.",
+          "Nộp phiếu dự đoán khóa trước khi xem, hoàn thành 4 câu hỏi nhúng video, Checkpoint câu hỏi gửi giáo viên và điểm Quiz 6 câu lần đầu.",
         activityKey: "geiger_random_decay",
         teacherTip:
-          "Giao trước giờ học (12 phút). Nhấn mạnh số đọc trên bộ đếm là số xung ghi nhận trong cửa sổ đo 5 giây (khác với hoạt độ H tính bằng Bq ở phần bán rã) và giải thích vì sao khoảng 15–20 s trên Bảng 23.1 có 0 xung.",
+          "Trước giờ học (25–30 phút theo Bảng 3): Giáo viên có thể bấm nút Cá nhân hóa ngay trên đầu bước này để chọn giao Video hoạt hình 2D, Video thuyết minh MP4 (hoặc cả hai) và theo dõi lỗi phổ biến trước khi vào Tiết 1.",
         teacherGuide: {
           learningObjective:
-            "Trình bày được cấu tạo và đường truyền tín hiệu của bộ đếm Geiger–Müller (Hình 23.2: giá giữ mẫu, ống đếm, đầu nối BNC, dây tín hiệu, bộ đếm có màn hình, bộ định thời); rút ra tính ngẫu nhiên của phân rã phóng xạ từ các lượt đo 5 giây và Bảng 23.1 SGK tr. 105.",
+            "Nhận biết tính tự phát, ngẫu nhiên của phân rã phóng xạ; chuẩn bị khái niệm chu kì bán rã T, hằng số phóng xạ λ và độ phóng xạ H.",
           projectorStrategy:
-            "Chiếu góc Toàn cảnh → Cận đầu dò → Đọc màn hình trên bộ đếm Geiger 3D, bấm đo hai khoảng 5 giây ngay trên lớp và đặt cạnh Bảng 23.1 SGK (1, 3, 2, 0, 3, 1).",
+            "Đầu Tiết 1, giáo viên tổng hợp nhanh tỉ lệ dự đoán ban đầu, câu hỏi phổ biến ở mục Checkpoint và các câu sai nhiều ở Quiz 6 câu để dẫn dắt hoạt động mô phỏng nhóm.",
           openQuestions: [
             "Trên Bảng 23.1 SGK, hai khoảng 5–10 s (3 xung) và 15–20 s (0 xung) đều dài đúng 5 giây và giữ nguyên mẫu phóng xạ — vì sao số xung lại khác nhau?",
-            "Vì sao số xung đọc trên màn hình ống đếm Geiger–Müller trong 5 giây không được gọi trực tiếp là độ phóng xạ H (Bq) của toàn bộ mẫu?",
+            "Sau một chu kì bán rã T, ta có biết chắc một hạt nhân cụ thể đã phân rã hay chưa không?",
           ],
           commonMisconceptions:
-            "Học sinh dễ nghĩ nguồn phóng xạ phát tia đều đặn như nhịp đồng hồ (nên thấy 0 xung tưởng máy hỏng) hoặc đồng nhất số xung đếm được ở một góc nhỏ với hoạt độ H (Bq) của cả nguồn. Cách gỡ: Tách riêng nhãn Bảng 23.1 SGK với Kết quả mô phỏng và đóng khung phân biệt số xung cửa sổ đo với H (Bq).",
+            "Học sinh dễ nghĩ nguồn phóng xạ phát tia đều đặn như nhịp đồng hồ, hoặc nghĩ sau 1 chu kì bán rã một hạt nhân còn lại “nửa hạt nhân”.",
           noVideoFallback:
-            "Hoàn thành trọn vẹn bằng bộ đếm Geiger–Müller (tự động chuyển sang sơ đồ dự phòng tương tác khi trình duyệt thiếu WebGL) và Bảng 23.1 SGK ngay trên trang.",
+            "Có sẵn đồng thời Phim hoạt hình 2D chạy trực tiếp trên Canvas không phụ thuộc tệp video ngoài, bộ đếm Geiger–Müller 3D/2D và mô phỏng Alpha/Beta Decay 2D.",
           completionCriteriaNote:
-            "Ghi nhận hoàn thành khi học sinh đã khóa dự đoán ban đầu kèm lí do và đo, lưu tối thiểu 2 lượt 5 giây trên bộ đếm Geiger–Müller.",
-        },
-      },
-      {
-        id: "b23-radiation-types",
-        kind: "b23_radiation_types",
-        phase: "in_class",
-        title: "Buồng sương và vùng trường 3D khảo sát tia α, β⁻, β⁺, γ",
-        shortTocTitle: "Buồng sương & tia α, β⁻, β⁺, γ",
-        sgkPages: "tr. 105–107",
-        minutes: 15,
-        phenomenonPrompt:
-          "Phân biệt vết sương ngưng tụ quan sát được với đường đi trong mô hình giải thích; bật điện trường E, từ trường B, đảo cực trên vùng trường 3D và kiểm tra độ đâm xuyên của α, β⁻, β⁺, γ.",
-        evidencePrompt:
-          "Đối chiếu chiều lệch của các hạt mang điện (α, β⁻, β⁺), đường đi thẳng của tia γ và vật liệu chắn tối thiểu của từng loại tia.",
-        activityKey: "radiation_properties",
-        teacherTip:
-          "Lưu ý học sinh phân biệt rõ vệt giọt sương ngưng tụ thực nghiệm trong buồng sương với đường quỹ đạo + vectơ lực trong chế độ Mô hình giải thích; hạt α lệch ít hơn hẳn β⁺ dù mang điện +2e vì m_α ≈ 7 300 m_e.",
-        teacherGuide: {
-          learningObjective:
-            "Phân biệt được vết ngưng tụ thực nghiệm trong buồng sương với đường đi trong mô hình giải thích; xác định đúng chiều lệch của α, β⁻, β⁺ và đường truyền thẳng của γ khi bật/đảo cực điện trường E và từ trường B; so sánh khả năng ion hóa và đâm xuyên (Hình 23.3–23.4 SGK).",
-          projectorStrategy:
-            "Bật lần lượt Điện trường E (đảo cực +/-) và Từ trường B (đảo cực N/S) trên vùng trường 3D, yêu cầu học sinh dùng lực điện F = qE và quy tắc bàn tay trái kiểm chứng chiều cong của α, β⁻, β⁺ và tia γ đi thẳng.",
-          openQuestions: [
-            "Trong buồng sương, mắt ta nhìn thấy hạt α, β hay nhìn thấy vệt giọt hơi rượu/nước ngưng tụ quanh các ion dọc đường bay?",
-            "Khi đảo cực hai bản tụ điện (hoặc đảo cực hai từ cực N–S), chiều lệch của α, β⁻, β⁺ và đường đi của tia γ thay đổi như thế nào?",
-          ],
-          commonMisconceptions:
-            "Học sinh hay vẽ tia α cong nhiều hơn tia β vì thấy |q_α| = 2e > |q_β| = e, hoặc nhầm vệt sương là bản thân hạt nhân phóng xạ. Cách gỡ: Đặt cạnh nhau chế độ Vết ngưng tụ và Mô hình giải thích trên vùng trường 3D.",
-          noVideoFallback:
-            "Sử dụng trực tiếp buồng sương và vùng điện – từ trường 3D (kèm sơ đồ dự phòng khi thiếu WebGL) ngay trên trang.",
-          completionCriteriaNote:
-            "Hoàn thành khi học sinh thử nghiệm điện trường & từ trường (có đảo cực), khảo sát các tia α, β⁻, β⁺, γ và trả lời đúng câu hỏi kiểm tra.",
+            "Hoàn thành khi học sinh khóa phiếu dự đoán, trả lời các câu hỏi nhúng, lưu Checkpoint và nộp Quiz 6 câu.",
         },
       },
       {
         id: "b23-half-life",
         kind: "b23_half_life",
         phase: "in_class",
-        title: "Định luật phóng xạ, chu kì bán rã T và độ phóng xạ H(t) đồng bộ 3D",
-        shortTocTitle: "Bán rã 3D & độ phóng xạ H(t)",
+        title:
+          "Trên lớp – Tiết 1 (45 phút): Mô phỏng bán rã 3D/2D nhiều lượt, so sánh một hạt với tập hợp lớn & đọc đồ thị x = x₀e^(−λt)",
+        shortTocTitle: "Tiết 1 (45′): Chạy lặp nhiều lượt & Đồ thị x = x₀e^(−λt)",
         sgkPages: "tr. 107–109",
-        minutes: 18,
+        minutes: 45,
         phenomenonPrompt:
-          "Quan sát đồng bộ mô hình tập hợp hạt nhân 3D phân rã ngẫu nhiên, bảng số liệu tại các mốc t/T và đồ thị N(t), H(t) (đơn vị Bq) theo cùng thời gian t và chu kì bán rã T.",
+          "Nhóm dự đoán trước N(T), vận hành Tháp chì tinh thể phóng xạ 3D/2D đồng bộ Scaler N(t), H(t) và bàn chạy lặp nhiều lượt với N₀ = 1 (một hạt), N₀ = 10 (mẫu nhỏ), N₀ = 1 000 (tập hợp lớn) để lập bảng và đọc đồ thị.",
         evidencePrompt:
-          "Thử Bắt đầu, Tạm dừng, Đặt lại; làm rõ tính ngẫu nhiên của từng hạt riêng lẻ đối lập với xu hướng giảm hàm mũ của cả quần thể lớn và tính H(t) = λN(t) (Bq).",
+          "Lập bảng dữ liệu các lượt chạy, đối chiếu đường thực nghiệm với hàm mũ x = x₀e^(−λt) và viết giải thích nhóm vì sao không đoán trước được thời điểm phân rã của 1 hạt nhưng mô tả được quy luật của mẫu lớn.",
         activityKey: "radioactive_decay_half_life",
         teacherTip:
-          "Cho học sinh chọn theo dõi 1 hạt nhân bất kì trong khối 3D rồi chạy lại để thấy không biết trước lúc nào hạt đó phân rã, nhưng đường N(t) và H(t) (Bq) của cả mẫu luôn bám quy luật 2^(−t/T).",
+          "Trong Tiết 1, giáo viên không dùng mô phỏng như màn trình diễn: yêu cầu học sinh dự đoán trước mỗi lượt chạy, thao tác lặp lại, ghi bảng dữ liệu rồi gợi hỏi để kết nối với biểu diễn hàm mũ x = x₀e^(−λt).",
         teacherGuide: {
           learningObjective:
-            "Hiểu và vận dụng được công thức N(t) = N₀·2^(−t/T) = N₀·e^(−λt) và độ phóng xạ H(t) = λN(t) = H₀·2^(−t/T) (đơn vị Bq); kết nối từ tính ngẫu nhiên của từng hạt nhân tới quy luật thống kê của quần thể.",
+            "Từ dữ liệu nhiều lượt chạy mô phỏng, rút ra tính ngẫu nhiên của từng hạt nhân và quy luật thống kê của tập hợp lớn; lập và đọc đồ thị phân rã, kết nối với x = x₀e^(−λt).",
           projectorStrategy:
-            "Bấm Bắt đầu → Tạm dừng ở mốc t = T và t = 2T để học sinh đối chiếu cùng lúc số hạt còn lại trên khối 3D, dòng tương ứng trên bảng và điểm dóng trên đồ thị N(t)/H(t).",
+            "Cho các nhóm đối chiếu bảng số liệu N₀ = 10 (dao động mạnh) với N₀ = 1 000 (hội tụ sát 0,50) và đường bán logarit ln N(t) trên sơ đồ 2D/3D.",
           openQuestions: [
-            "Nếu theo dõi riêng hạt nhân #1 trong mẫu, ta có biết chính xác giây nào nó sẽ phân rã không? Vì sao cả mẫu lớn lại giảm đúng một nửa sau mỗi chu kì T?",
-            "Khi tính độ phóng xạ H = (ln 2 / T)·N theo đơn vị Becquerel (Bq), chu kì bán rã T phải đổi sang đơn vị nào?",
+            "Nếu theo dõi riêng hạt nhân #1 qua nhiều lượt chạy, nó có phân rã ở cùng một thời điểm không? Vì sao cả mẫu lớn lại bám sát đường cong x = x₀e^(−λt)?",
+            "Một nhóm chạy 10 hạt sau 1T còn 7 hạt — kết quả này có chứng tỏ chu kì bán rã T đã thay đổi không?",
           ],
           commonMisconceptions:
-            "Học sinh thường tưởng sau 2 chu kì bán rã (2T) mẫu mất hết 100% hạt nhân mẹ, hoặc quên đổi T từ năm/ngày/phút sang giây khi tính H (Bq).",
+            "Học sinh thường tưởng mẫu 10 hạt bắt buộc phải còn đúng 5 hạt sau 1T, hoặc sau 2T mẫu mất hết 100% hạt nhân mẹ.",
           noVideoFallback:
-            "Sử dụng mô hình hạt 3D đồng bộ bảng và đồ thị N(t)/H(t) (có chế độ dự phòng khi thiếu WebGL) kèm Bảng 23.2 SGK ngay trên trang.",
+            "Sử dụng đồng bộ Tháp chì bán rã 3D PBR, Sơ đồ 2D (biểu đồ cột, đường mũ, bán logarit) và Bàn thu thập dữ liệu nhiều lượt chạy ngay trên trang.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh vận hành mô phỏng bán rã đồng bộ, thay đổi tham số khảo sát và trả lời đúng câu hỏi kiểm tra.",
+            "Hoàn thành khi nhóm thực hiện các lượt chạy có dự đoán trước, lập bảng dữ liệu và lưu lời giải thích nhóm.",
+        },
+      },
+      {
+        id: "b23-radiation-types",
+        kind: "b23_radiation_types",
+        phase: "in_class",
+        title:
+          "Trên lớp – Tiết 2A (25 phút): Bài tập định lượng H = λN, Trường Điện – Từ 3D/2D tách tia & Card sorting α, β, γ",
+        shortTocTitle: "Tiết 2A (25′): Bài tập H = λN, Tách tia & Card sorting",
+        sgkPages: "tr. 105–109",
+        minutes: 25,
+        phenomenonPrompt:
+          "Nối biểu diễn vi mô với phương trình H = λN và đồ thị; giải bài tập định lượng H = λN, chu kì bán rã (có gợi ý từng bước); khảo sát vùng trường Điện – Từ 3D/2D và xếp 14 thẻ Card sorting phân biệt α, β, γ.",
+        evidencePrompt:
+          "Hoàn thành lời giải các bài tập định lượng được giao và lập bảng so sánh chuẩn hóa bản chất, độ đâm xuyên tương đối của bức xạ α, β, γ.",
+        activityKey: "radiation_properties",
+        teacherTip:
+          "Giáo viên phản hồi các sai lầm phổ biến (quên đổi T ra giây khi tính H theo Bq; nhầm phần còn lại với phần đã phân rã) và chuẩn hóa thuật ngữ bản chất, khả năng đâm xuyên tương đối của α, β, γ.",
+        teacherGuide: {
+          learningObjective:
+            "Vận dụng được H = λN và chu kì bán rã T; phân biệt bản chất, điện tích, sự lệch trong điện/từ trường và khả năng đâm xuyên tương đối của bức xạ alpha, beta, gamma.",
+          projectorStrategy:
+            "Theo dõi số bước gợi ý học sinh mở ở bài tập H = λN để chữa đúng chỗ vướng, sau đó dùng Vùng trường 3D/2D kiểm chứng bảng Card sorting của học sinh.",
+          openQuestions: [
+            "Khi tính độ phóng xạ H = (ln 2 / T)·N theo đơn vị Becquerel (Bq), chu kì bán rã T phải quy đổi về đơn vị nào?",
+            "Vì sao hạt α mang điện +2e nhưng trong cùng vùng trường lại lệch ít hơn hạt β⁺ (+e)?",
+          ],
+          commonMisconceptions:
+            "Học sinh hay quên đổi ngày/giờ/năm sang giây khi tính H (Bq), nhầm “75% đã phân rã” với “còn 75%”, hoặc vẽ tia α cong gắt hơn tia β.",
+          noVideoFallback:
+            "Kết hợp bàn bài tập định lượng tự chẩn đoán lỗi, Vùng trường 3D PBR + Sơ đồ 2D quy tắc bàn tay trái và trò chơi Card sorting 14 thẻ.",
+          completionCriteriaNote:
+            "Hoàn thành khi giải đúng bài tập định lượng H = λN, khảo sát vùng trường tách tia và hoàn tất bảng so sánh Card sorting.",
         },
       },
       {
         id: "b23-safety",
         kind: "b23_safety",
         phase: "in_class",
-        title: "Ảnh hưởng của tia phóng xạ, biển cảnh báo và ba nguyên tắc an toàn",
-        shortTocTitle: "Bàn che chắn & an toàn bức xạ",
+        title:
+          "Trên lớp – Tiết 2B (20 phút): Bàn che chắn 3D/2D, Tình huống biển báo & Nguyên tắc Thời gian – Khoảng cách – Che chắn",
+        shortTocTitle: "Tiết 2B (20′): Biển báo & Thời gian – Khoảng cách – Che chắn",
         sgkPages: "tr. 109–110",
-        minutes: 12,
+        minutes: 20,
         phenomenonPrompt:
-          "Vận hành Bàn quang – hạt nhân 3D (nguồn ²⁴¹Am α, ⁹⁰Sr β⁻, ¹³⁷Cs γ; khay gạt Giấy / Nhôm / Chì; con trượt khoảng cách d nối máy đo suất liều µSv/h) để kiểm chứng 3 nguyên tắc Thời gian – Khoảng cách (1/d²) – Che chắn (e⁻ᵘˣ).",
+          "Quan sát Bàn quang – hạt nhân 3D/2D (so sánh định tính Giấy / Nhôm / Chì và quy luật khoảng cách 1/d²), nhận diện biển cảnh báo bức xạ SGK và giải quyết các tình huống an toàn bức xạ ở mức chương trình.",
         evidencePrompt:
-          "Nhận diện hai biển cảnh báo phóng xạ chuẩn SGK và thực hành giảm suất liều bức xạ trên bàn đo xuống dưới ngưỡng an toàn.",
+          "Nhận diện đúng biển cảnh báo phóng xạ (ISO 361 / ISO 21482) và trả lời kèm căn cứ cho bộ tình huống Thời gian – Khoảng cách – Che chắn.",
         activityKey: "radiation_safety",
         teacherTip:
-          "Cho học sinh trượt đầu dò GM từ 10 cm ra 30 cm để đọc ngay suất liều giảm 9 lần, rồi gạt tấm Giấy / Nhôm / Chì tương ứng với từng nguồn.",
+          "Chuẩn hóa yêu cầu an toàn ở mức chương trình phổ thông: nhận diện biển báo, phân biệt chiếu xạ ngoài với nhiễm xạ trong và 3 nguyên tắc Thời gian – Khoảng cách – Che chắn; học liệu không mô tả thao tác với nguồn phóng xạ thật.",
         teacherGuide: {
           learningObjective:
-            "Nhận biết đúng các biển cảnh báo khu vực/nguồn phóng xạ nguy hiểm trong SGK và áp dụng ba nguyên tắc cơ bản phòng chống phóng xạ: giảm thời gian tiếp xúc, tăng khoảng cách và che chắn thích hợp.",
+            "Nhận diện đúng biển cảnh báo bức xạ ion hóa và vận dụng ba nguyên tắc cơ bản (giảm thời gian, tăng khoảng cách, che chắn phù hợp) vào các tình huống thực tiễn ở mức chương trình.",
           projectorStrategy:
-            "Chiếu Bàn quang – hạt nhân che chắn 3D cạnh hai biển cảnh báo phóng xạ (nền vàng cánh quạt & nền đỏ bổ sung ISO).",
+            "Đặt Bàn khảo sát 3D/2D cạnh hai biển cảnh báo SGK, thảo luận nhanh các tình huống bệnh viện, phế liệu thất lạc và phân biệt chiếu xạ ngoài với nhiễm xạ trong.",
           openQuestions: [
-            "Khi gặp vật lạ có gắn biển cảnh báo phóng xạ, học sinh cần xử trí như thế nào?",
-            "Vì sao tăng khoảng cách từ 10 cm lên 30 cm tới nguồn điểm lại làm suất liều bức xạ giảm tới 9 lần?",
+            "Khi gặp khu vực hoặc vật kim loại lạ gắn biển cảnh báo cánh quạt ba lá, học sinh cần ứng xử như thế nào?",
+            "Vì sao tia α bị tờ giấy chặn lại nhưng bụi chứa chất phát α nếu hít hoặc nuốt vào cơ thể lại rất nguy hiểm?",
           ],
           commonMisconceptions:
-            "Học sinh tưởng quần áo thường chắn được tia γ hoặc không phân biệt nguy cơ chiếu xạ ngoài với nhiễm xạ trong.",
+            "Học sinh tưởng tia α hoàn toàn vô hại trong mọi trường hợp hoặc tưởng vật chắn mỏng chặn được tia γ.",
           noVideoFallback:
-            "Dùng trực tiếp Bàn quang – hạt nhân khảo sát che chắn 3D (kèm bản vẽ mặt cắt 2D) và biển cảnh báo chuẩn SGK.",
+            "Dùng trực tiếp Bàn khảo sát che chắn 3D PBR + Mặt cắt 2D, biển cảnh báo SGK và bộ tình huống an toàn tự chấm.",
           completionCriteriaNote:
-            "Hoàn thành khi học sinh phối hợp khoảng cách, thời gian, vật liệu chắn trên bàn đo và lưu kết quả.",
+            "Hoàn thành khi khảo sát nguyên tắc Thời gian – Khoảng cách – Che chắn và trả lời đúng các tình huống biển báo an toàn.",
         },
       },
       {
         id: "b23-carbon14",
         kind: "b23_carbon14",
         phase: "after",
-        title: "Kiểm tra, đánh giá: Định tuổi cổ vật bằng đồng vị ¹⁴₆C và vận dụng an toàn",
-        shortTocTitle: "Khối phổ gia tốc AMS ¹⁴C",
-        sgkPages: "tr. 109–110 · Vận dụng",
-        minutes: 15,
+        title:
+          "Sau giờ học (15–20 phút): Kiểm tra, đánh giá bằng Quiz phân nhánh, Infographic 3D/2D, Ứng dụng ¹⁴₆C & Phản tư",
+        shortTocTitle: "Sau giờ (15–20′): Quiz phân nhánh, Infographic & Phản tư",
+        sgkPages: "tr. 108–110 · Củng cố & Vận dụng",
+        minutes: 18,
         phenomenonPrompt:
-          "Đưa mẫu khảo cổ vào Hệ khối phổ kế gia tốc Tandem AMS 3D (nguồn phún xạ Cs⁺ → ống gia tốc lột electron loại nhiễu phân tử → nam châm tách ¹²C, ¹³C vào cốc Faraday và đếm từng ion ¹⁴C hiếm) để xác định tuổi mẫu với T ≈ 5 730 năm.",
+          "Làm Quiz phân nhánh (tự động định tuyến học liệu bù theo lỗi), ôn tập trên Infographic 3D/2D, mở rộng ứng dụng định tuổi ¹⁴₆C trên trạm AMS 3D/2D và viết phản tư chỉ ra bằng chứng từ mô phỏng làm thay đổi cách hiểu.",
         evidencePrompt:
-          "Đọc tỉ số ¹⁴C/¹²C và H/H₀ trên trạm AMS, tính tuổi mẫu khảo cổ, nộp bài tập vận dụng và lưu kết quả để mở lại.",
+          "Hoàn thành Quiz phân nhánh, lưu phản tư cá nhân đối chiếu dự đoán ban đầu và xuất hồ sơ minh chứng hoàn thành 4 giai đoạn.",
         activityKey: "carbon14_dating",
         teacherTip:
-          "Nhiệm vụ vận dụng sau giờ học (15 phút): nhấn mạnh so sánh trên cùng khối lượng carbon và kiểm tra đúng đơn vị năm / Bq.",
+          "Sau giờ học (15–20 phút theo Bảng 3): Giáo viên xem lộ trình nhánh học liệu bù học sinh đã đi qua và đọc bản phản tư nêu bằng chứng từ mô phỏng để hỗ trợ cá nhân hóa.",
         teacherGuide: {
           learningObjective:
-            "Vận dụng công thức H(t) = H₀·2^(−t/T) để tính tuổi cổ vật hữu cơ bằng đồng vị ¹⁴₆C (T ≈ 5 730 năm) và hiểu cách hệ AMS đếm trực tiếp nguyên tử ¹⁴C.",
+            "Củng cố, tự đánh giá qua Quiz phân nhánh có học liệu bù; hệ thống hóa bài học bằng Infographic; mở rộng ứng dụng định tuổi ¹⁴₆C và phản tư dựa trên bằng chứng mô phỏng.",
           projectorStrategy:
-            "Chiếu sơ đồ mặt cắt hệ Tandem AMS tách ¹²C, ¹³C, ¹⁴C rồi đối chiếu bài làm vận dụng của học sinh.",
+            "Cung cấp phản hồi theo các nhánh học liệu bù phổ biến và tổng hợp các trích dẫn bằng chứng mô phỏng tiêu biểu từ phiếu phản tư cá nhân.",
           openQuestions: [
-            "Vì sao chỉ khi sinh vật chết đi thì tỉ lệ ¹⁴₆C trong mẫu mới bắt đầu giảm theo quy luật hàm mũ?",
-            "Vì sao ống gia tốc Tandem phải lột electron ở điện cực cao áp để phá hủy các phân tử ¹³CH và ¹²CH₂?",
+            "Bằng chứng/số liệu cụ thể nào từ các mô phỏng đã làm thay đổi hoặc củng cố cách hiểu ban đầu của em?",
+            "Vì sao khi định tuổi mẫu hữu cơ bằng ¹⁴₆C phải so sánh trên cùng khối lượng carbon với mẫu sinh vật đang sống?",
           ],
           commonMisconceptions:
-            "Học sinh quên quy đổi cùng khối lượng mẫu hoặc nhầm lẫn giữa phần trăm còn lại (N_t/N₀) với phần trăm đã phân rã (ΔN/N₀).",
+            "Học sinh nhầm phần trăm còn lại với phần trăm đã phân rã hoặc quên quy đổi cùng khối lượng carbon khi định tuổi ¹⁴₆C.",
           noVideoFallback:
-            "Sử dụng trực tiếp Hệ khối phổ gia tốc AMS ¹⁴C 3D (kèm bản vẽ mặt cắt 2D) và phiếu vận dụng tự chấm.",
+            "Tích hợp trọn vẹn Quiz phân nhánh, Infographic 3D/2D + Tờ tóm tắt 1 trang in PDF, Trạm AMS ¹⁴C 3D/2D và công cụ xuất tệp minh chứng.",
           completionCriteriaNote:
-            "Hoàn thành khi khảo sát mẫu trên hệ AMS, nộp bài vận dụng nhận phản hồi đúng và lưu kết quả bền vững.",
+            "Hoàn thành khi đi hết lộ trình Quiz phân nhánh, nộp bài vận dụng/phản tư cá nhân và lưu hồ sơ hoàn thành.",
         },
       },
     ],

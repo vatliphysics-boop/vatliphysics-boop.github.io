@@ -209,7 +209,7 @@ test("B23 Half-Life 3D Ensemble & N(t)/H(t) Synchronization + Lesson Metadata", 
     assert.ok(Math.abs(s2T.expectedActivityBq - ens1.initialActivityBq / 4) < 1e-9);
   });
 
-  await t.test("B23 chapter4-lessons spec covers SGK tr. 104–110, 5 sections across 3 phases, and locked prediction immutability", () => {
+  await t.test("B23 chapter4-lessons spec covers SGK tr. 104–110, 5 sections matching Table 3 (28m before, 2x45m=90m in-class, 18m after), and locked prediction immutability", () => {
     const b23 = getChapter4Lesson("B23");
     assert.ok(b23);
     assert.strictEqual(b23.sgkPages, "SGK tr. 104–110");
@@ -217,8 +217,8 @@ test("B23 Half-Life 3D Ensemble & N(t)/H(t) Synchronization + Lesson Metadata", 
       b23.sections.map((s) => s.id),
       [
         "b23-cloud-geiger",
-        "b23-radiation-types",
         "b23-half-life",
+        "b23-radiation-types",
         "b23-safety",
         "b23-carbon14",
       ],
@@ -226,7 +226,7 @@ test("B23 Half-Life 3D Ensemble & N(t)/H(t) Synchronization + Lesson Metadata", 
     const inClassMin = b23.sections
       .filter((s) => s.phase === "in_class")
       .reduce((sum, s) => sum + s.minutes, 0);
-    assert.strictEqual(inClassMin, 45);
+    assert.strictEqual(inClassMin, 90);
 
     const locked1 = recordPreClassPrediction(
       EMPTY_STUDENT_NOTEBOOK,
